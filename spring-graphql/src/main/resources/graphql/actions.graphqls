@@ -3,8 +3,8 @@
 
 # The Root Query for the application
 type Query {
-    recentPosts(count: Int, offset: Int): [Post]!
-    vehicles(count: Int): [Vehicle]
+    recentPosts(count: Int = 10, offset: Int = 0): [Post]!
+    vehicles(count: Int = 10): [Vehicle]
     vehicle(id: ID): Vehicle
 }
 

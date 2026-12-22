@@ -19,6 +19,17 @@ context, so blog assertions must not depend on test order.
 
 Runs with `java -jar target/spring-graphql-1.0-exec.jar`.
 
+## Input validation and errors
+
+- Defaults and limits are in `resolver/QueryLimits` and must match the defaults in `actions.graphqls`
+  (`count` 0..100, default 10; `offset` at least 0, default 0). Resolvers take `Integer` with Bean Validation
+  (`@Min`/`@Max`) on the `@Argument` parameter; an explicit `null` counts as "left out" and gets the default.
+- Bad input from the service throws `service/InvalidArgumentException` (carries the argument name). Do not use
+  `IllegalArgumentException` for it.
+- `configuration/GraphQlExceptionResolver` maps only `InvalidArgumentException` and `ConstraintViolationException`
+  to `BAD_REQUEST` (extension `argument`). Everything else stays an opaque `INTERNAL_ERROR`, logged by Spring.
+- `GraphQlInputValidationUnitTest` is a `@GraphQlTest` slice with mocked service and DAO.
+
 Pitfall: JPA needs `spring-boot-starter-data-jpa` plus a runtime-scoped H2. Test-scoped `*-jpa-test` artifacts hide a
 missing runtime auto-configuration: `@DataJpaTest` passes while the application fails to start. The same holds for
 the web and GraphQL starters: keep them at compile scope.
