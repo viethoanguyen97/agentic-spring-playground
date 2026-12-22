@@ -20,7 +20,7 @@ docker compose -f elasticsearch/docker-compose.yml up -d
 curl http://localhost:9200
 ```
 
-Kibana is at http://localhost:5601. The client reads the node URL from `elasticsearch.url`
+The compose stack uses the same version as the Java client. Kibana is at http://localhost:5601. The client reads the node URL from `elasticsearch.url`
 (default `http://localhost:9200`).
 
 ## Reference
