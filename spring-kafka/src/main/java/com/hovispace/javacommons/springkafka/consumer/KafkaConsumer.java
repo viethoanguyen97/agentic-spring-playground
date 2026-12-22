@@ -1,5 +1,7 @@
 package com.hovispace.javacommons.springkafka.consumer;
 
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.kafka.annotation.KafkaListener;
@@ -16,6 +18,14 @@ public class KafkaConsumer {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(KafkaConsumer.class);
 
+    /** A message a listener received, with the partition it came from. */
+    public record ReceivedMessage(String payload, int partition) {}
+
+    // Keep what the listeners received, so tests can check it.
+    private final List<ReceivedMessage> _headerMessages = new CopyOnWriteArrayList<>();
+    private final List<ReceivedMessage> _partitionedMessages = new CopyOnWriteArrayList<>();
+    private final List<ReceivedMessage> _filteredMessages = new CopyOnWriteArrayList<>();
+
     // Multiple listeners can be implemented for a topic, each with a different group Id. Furthermore, one consumer can listen for messages from various topics:
     // @KafkaListener(topics = "topic1, topic2", groupId = "foo")
     @KafkaListener(topics = "grapes", groupId = "foo")
@@ -27,6 +37,7 @@ public class KafkaConsumer {
     @KafkaListener(topics = "headers")
     public void listenWithHeader(@Payload String message, @Header(RECEIVED_PARTITION) int partition) {
         LOGGER.info("Received message: {}, from partition: {} ", message, partition);
+        _headerMessages.add(new ReceivedMessage(message, partition));
     }
 
     // Consuming messages from a specific partition
@@ -39,11 +50,25 @@ public class KafkaConsumer {
     }), containerFactory = "partitionsKafkaListenerContainerFactory")
     public void listenToPartition(@Payload String message, @Header(RECEIVED_PARTITION) int partition) {
         LOGGER.info("Received message: {}, from partition: {} ", message, partition);
+        _partitionedMessages.add(new ReceivedMessage(message, partition));
     }
 
     // Listener with message filter, all the messages matching the filter will be discarded.
     @KafkaListener(topics = "filtered", containerFactory = "filterKafkaListenerContainerFactory")
-    public void listenWithMessageFilter(String message) {
+    public void listenWithMessageFilter(String message, @Header(RECEIVED_PARTITION) int partition) {
         LOGGER.info("Received message {} ", message);
+        _filteredMessages.add(new ReceivedMessage(message, partition));
+    }
+
+    public List<ReceivedMessage> getHeaderMessages() {
+        return List.copyOf(_headerMessages);
+    }
+
+    public List<ReceivedMessage> getPartitionedMessages() {
+        return List.copyOf(_partitionedMessages);
+    }
+
+    public List<ReceivedMessage> getFilteredMessages() {
+        return List.copyOf(_filteredMessages);
     }
 }
