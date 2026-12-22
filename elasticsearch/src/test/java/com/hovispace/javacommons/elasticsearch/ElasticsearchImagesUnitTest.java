@@ -14,8 +14,8 @@ import org.junit.jupiter.api.Test;
 
 public class ElasticsearchImagesUnitTest {
 
-    private static final Pattern COMPOSE_IMAGE = Pattern.compile(
-            "image:\\s*(docker\\.elastic\\.co/(?:elasticsearch/elasticsearch|kibana/kibana)):(\\S+)");
+    private static final Pattern COMPOSE_IMAGE =
+            Pattern.compile("image:\\s*(docker\\.elastic\\.co/(?:elasticsearch/elasticsearch|kibana/kibana)):(\\S+)");
 
     @Test
     public void test_compose_images_match_client_version() throws IOException {
