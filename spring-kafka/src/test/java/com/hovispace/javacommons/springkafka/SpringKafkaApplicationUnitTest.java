@@ -34,10 +34,12 @@ public class SpringKafkaApplicationUnitTest {
         when(_context.getBean(KafkaProducer.class)).thenReturn(_kafkaProducer);
         when(_context.getBean(GreetingKafkaProducer.class)).thenReturn(_greetingKafkaProducer);
         lenient().doReturn(stringSend).when(_kafkaProducer).sendMessage(anyString(), anyString());
-        lenient().doReturn(CompletableFuture.completedFuture(null))
+        lenient()
+                .doReturn(CompletableFuture.completedFuture(null))
                 .when(_kafkaProducer)
                 .sendMessageToPartition(anyString(), anyString(), anyInt());
-        lenient().doReturn(CompletableFuture.completedFuture(null))
+        lenient()
+                .doReturn(CompletableFuture.completedFuture(null))
                 .when(_greetingKafkaProducer)
                 .sendMessage(anyString(), any(Greeting.class));
     }
