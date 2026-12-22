@@ -9,7 +9,7 @@ Shows:
 - JPA tests on H2 with `@DataJpaTest` / `TestEntityManager` (`EmployeeRepositoryIntegrationTest`, `EmployeeServiceIntegrationTest`)
 - full-context test with `@SpringBootTest` + `@AutoConfigureMockMvc` and no mocks, controller → service → repository → H2 (`EmployeeControllerIntegrationTest`); isolated with `deleteAllInBatch()` in `@BeforeEach`, not `@Transactional`, so the request runs outside the test transaction like a real one
 - problem-details assertions: send `.accept(APPLICATION_JSON, APPLICATION_PROBLEM_JSON)`, then check `content().contentTypeCompatibleWith(APPLICATION_PROBLEM_JSON)`, `$.status`, `$.title` and `$.errors[*]`
-- optimistic-lock conflict: `test_that_updateEmployee_returns_409_when_version_is_stale` (full context) and the two 409 tests in the slice test (service-level version mismatch, and `ObjectOptimisticLockingFailureException` from a real race)
+- optimistic-lock conflict: `test_that_updateEmployee_returns_409_when_version_is_stale` and `test_that_a_real_race_is_detected_by_the_version_column` (full context, two overlapping transactions), plus the two 409 tests in the slice test (the service mock throws)
 - `Pageable` in `@WebMvcTest`: capture the `Pageable` the controller passes on with an `ArgumentCaptor` to check the page-size limit
 
 ## The API

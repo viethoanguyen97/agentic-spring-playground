@@ -1,6 +1,8 @@
 package com.hovispace.javacommons.springtesting.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
@@ -13,15 +15,21 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.hovispace.javacommons.springtesting.dto.UpdateEmployeeRequest;
 import com.hovispace.javacommons.springtesting.entity.Employee;
 import com.hovispace.javacommons.springtesting.repository.EmployeeRepository;
+import com.hovispace.javacommons.springtesting.service.EmployeeService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.ApplicationContext;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Full-context test: real controller, service, repository and H2, no mocks.
@@ -37,6 +45,12 @@ public class EmployeeControllerIntegrationTest {
 
     @Autowired
     private EmployeeRepository _employeeRepository;
+
+    @Autowired
+    private EmployeeService _employeeService;
+
+    @Autowired
+    private PlatformTransactionManager _transactionManager;
 
     @Autowired
     private ApplicationContext _applicationContext;
@@ -84,7 +98,10 @@ public class EmployeeControllerIntegrationTest {
         _employeeRepository.saveAndFlush(new Employee("b"));
         _employeeRepository.saveAndFlush(new Employee("c"));
 
-        _mockMvc.perform(get("/api/employees").param("size", "2").param("page", "1").accept(APPLICATION_JSON))
+        _mockMvc.perform(get("/api/employees")
+                        .param("size", "2")
+                        .param("page", "1")
+                        .accept(APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content", hasSize(1)))
                 .andExpect(jsonPath("$.page.totalElements").value(3))
@@ -104,6 +121,20 @@ public class EmployeeControllerIntegrationTest {
         _mockMvc.perform(get("/api/employees").param("size", "500").accept(APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.page.size").value(100));
+    }
+
+    @Test
+    public void test_that_getEmployees_sorts_by_requested_property_and_by_id_by_default() throws Exception {
+        _employeeRepository.saveAndFlush(new Employee("b"));
+        _employeeRepository.saveAndFlush(new Employee("c"));
+        _employeeRepository.saveAndFlush(new Employee("a"));
+
+        _mockMvc.perform(get("/api/employees").accept(APPLICATION_JSON))
+                .andExpect(jsonPath("$.content[*].name", contains("b", "c", "a")));
+        _mockMvc.perform(get("/api/employees").param("sort", "name,asc").accept(APPLICATION_JSON))
+                .andExpect(jsonPath("$.content[*].name", contains("a", "b", "c")));
+        _mockMvc.perform(get("/api/employees").param("sort", "name,desc").accept(APPLICATION_JSON))
+                .andExpect(jsonPath("$.content[*].name", contains("c", "b", "a")));
     }
 
     @Test
@@ -149,8 +180,7 @@ public class EmployeeControllerIntegrationTest {
                 .andExpect(status().isCreated())
                 .andExpect(result -> {
                     Employee row = _employeeRepository.findAll().get(0);
-                    assertThat(result.getResponse().getHeader("Location"))
-                            .endsWith("/api/employees/" + row.getId());
+                    assertThat(result.getResponse().getHeader("Location")).endsWith("/api/employees/" + row.getId());
                 })
                 .andExpect(jsonPath("$.name").value("grapes"))
                 .andExpect(jsonPath("$.version").value(0));
@@ -217,6 +247,25 @@ public class EmployeeControllerIntegrationTest {
 
         assertThat(_employeeRepository.findById(saved.getId()).orElseThrow().getName())
                 .isEqualTo("first");
+    }
+
+    /** Both transactions read version 0; the one that commits last must not overwrite the other. */
+    @Test
+    public void test_that_a_real_race_is_detected_by_the_version_column() {
+        Long id = _employeeRepository.saveAndFlush(new Employee("grapes")).getId();
+        TransactionTemplate outer = new TransactionTemplate(_transactionManager);
+        TransactionTemplate concurrent = new TransactionTemplate(_transactionManager);
+        concurrent.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+
+        assertThatThrownBy(() -> outer.executeWithoutResult(tx -> {
+                    _employeeRepository.findById(id).orElseThrow();
+                    concurrent.executeWithoutResult(
+                            other -> _employeeService.updateEmployee(id, new UpdateEmployeeRequest("first", 0L)));
+                    _employeeService.updateEmployee(id, new UpdateEmployeeRequest("second", 0L));
+                }))
+                .isInstanceOf(OptimisticLockingFailureException.class);
+
+        assertThat(_employeeRepository.findById(id).orElseThrow().getName()).isEqualTo("first");
     }
 
     @Test

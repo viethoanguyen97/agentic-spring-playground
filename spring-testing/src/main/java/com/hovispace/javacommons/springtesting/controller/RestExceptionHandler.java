@@ -42,9 +42,19 @@ public class RestExceptionHandler extends ResponseEntityExceptionHandler {
         return problem;
     }
 
-    @ExceptionHandler({EmployeeVersionConflictException.class, OptimisticLockingFailureException.class})
-    public ProblemDetail handleConflict(RuntimeException ex) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+    @ExceptionHandler(EmployeeVersionConflictException.class)
+    public ProblemDetail handleVersionConflict(EmployeeVersionConflictException ex) {
+        return conflict(ex.getMessage());
+    }
+
+    /** A real race. The exception message names entity classes, so it does not go to the client. */
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    public ProblemDetail handleOptimisticLockingFailure(OptimisticLockingFailureException ex) {
+        return conflict("The employee was changed by another request. Load it again and retry.");
+    }
+
+    private static ProblemDetail conflict(String detail) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, detail);
         problem.setTitle("Concurrent update");
         return problem;
     }

@@ -190,7 +190,8 @@ public class EmployeeControllerUnitTest {
                         .content("{\"name\":\"apples\",\"version\":0}"))
                 .andExpect(status().isConflict())
                 .andExpect(content().contentTypeCompatibleWith(APPLICATION_PROBLEM_JSON))
-                .andExpect(jsonPath("$.status", is(409)));
+                .andExpect(jsonPath("$.status", is(409)))
+                .andExpect(jsonPath("$.detail", not(containsString("springtesting"))));
     }
 
     @Test

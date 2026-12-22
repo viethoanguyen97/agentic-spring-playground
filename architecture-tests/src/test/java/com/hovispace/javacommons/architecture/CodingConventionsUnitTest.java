@@ -100,8 +100,8 @@ public class CodingConventionsUnitTest {
             new ArchCondition<>("not use a class from an entity package as return type or parameter") {
                 @Override
                 public void check(JavaMethod method, ConditionEvents events) {
-                    Set<JavaClass> involved = new LinkedHashSet<>(
-                            method.getReturnType().getAllInvolvedRawTypes());
+                    Set<JavaClass> involved =
+                            new LinkedHashSet<>(method.getReturnType().getAllInvolvedRawTypes());
                     method.getParameterTypes().forEach(type -> involved.addAll(type.getAllInvolvedRawTypes()));
                     involved.stream()
                             .filter(type -> type.getPackageName().matches(".*\\.entity(\\..*)?"))
