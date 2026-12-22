@@ -133,6 +133,7 @@ All managed by the Spring Boot BOM.
 
 - `ci.yml` — on push/PR to `master`: **Compile** (+ `spotless:check`) → **Unit Tests** and **Integration Tests**
   (Testcontainers on the runner's Docker) → **Code Quality** on `master` only (JaCoCo, SonarCloud, Codecov).
+- `security.yml` — on push/PR to `master` and weekly: CodeQL (Java, workflows), dependency review (PRs; fails on high severity), CycloneDX SBOM artifact.
 - `claude.yml` — `@claude` mentions by the repo owner (write access, JDK 25 + Maven).
 - `agent-intake.yml`, `agent-implement.yml`, `agent-ci-fix.yml`, `agent-review.yml`, `agent-issue-closed.yml` — see Agent workflow above. `sync-labels.yml` — syncs `.github/labels.txt`.
 - `sync-dependency-docs.yml` — keeps README badges and the versions in this file in step with the build.
