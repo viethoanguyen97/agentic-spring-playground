@@ -68,8 +68,9 @@ class AuditingIntegrationTest {
                 .atMost(Duration.ofSeconds(2))
                 .until(() -> Instant.now().isAfter(before.getUpdatedAt().plusNanos(2_000)));
 
-        new TransactionTemplate(transactionManager).executeWithoutResult(status ->
-                customerRepository.findById(id).orElseThrow().rename("Ada Lovelace"));
+        new TransactionTemplate(transactionManager)
+                .executeWithoutResult(
+                        status -> customerRepository.findById(id).orElseThrow().rename("Ada Lovelace"));
         Customer after = customerRepository.findById(id).orElseThrow();
 
         assertThat(after.getName()).isEqualTo("Ada Lovelace");
