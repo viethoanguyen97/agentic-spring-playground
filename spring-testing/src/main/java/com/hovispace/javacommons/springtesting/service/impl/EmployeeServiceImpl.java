@@ -9,6 +9,8 @@ import com.hovispace.javacommons.springtesting.service.EmployeeNotFoundException
 import com.hovispace.javacommons.springtesting.service.EmployeeService;
 import com.hovispace.javacommons.springtesting.service.EmployeeVersionConflictException;
 import com.hovispace.javacommons.springtesting.service.InvalidSortPropertyException;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.util.Objects;
 import java.util.Set;
 import org.springframework.data.domain.Page;
@@ -21,10 +23,16 @@ public class EmployeeServiceImpl implements EmployeeService {
 
     static final Set<String> ALLOWED_SORT_PROPERTIES = Set.of("id", "name");
 
-    private final EmployeeRepository _employeeRepository;
+    public static final String EMPLOYEES_CREATED_METRIC = "employees.registered";
 
-    public EmployeeServiceImpl(EmployeeRepository employeeRepository) {
+    private final EmployeeRepository _employeeRepository;
+    private final Counter _employeesCreated;
+
+    public EmployeeServiceImpl(EmployeeRepository employeeRepository, MeterRegistry meterRegistry) {
         _employeeRepository = employeeRepository;
+        _employeesCreated = Counter.builder(EMPLOYEES_CREATED_METRIC)
+                .description("Employees created through the API")
+                .register(meterRegistry);
     }
 
     @Override
@@ -56,7 +64,9 @@ public class EmployeeServiceImpl implements EmployeeService {
     @Override
     @Transactional
     public EmployeeResponse createEmployee(CreateEmployeeRequest request) {
-        return EmployeeResponse.from(_employeeRepository.saveAndFlush(new Employee(request.name())));
+        Employee saved = _employeeRepository.saveAndFlush(new Employee(request.name()));
+        _employeesCreated.increment();
+        return EmployeeResponse.from(saved);
     }
 
     @Override

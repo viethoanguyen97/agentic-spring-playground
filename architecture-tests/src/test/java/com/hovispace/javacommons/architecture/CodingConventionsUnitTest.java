@@ -1,6 +1,10 @@
 package com.hovispace.javacommons.architecture;
 
+import static com.tngtech.archunit.core.domain.JavaCall.Predicates.target;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.assignableTo;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.simpleNameEndingWith;
+import static com.tngtech.archunit.core.domain.properties.HasName.Predicates.name;
+import static com.tngtech.archunit.core.domain.properties.HasOwner.Predicates.With.owner;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.fields;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
@@ -130,4 +134,16 @@ public class CodingConventionsUnitTest {
             .implement(simpleNameEndingWith("Service"))
             .allowEmptyShould(true)
             .because("CLAUDE.md: *ServiceImpl implements its *Service interface");
+
+    // Matches by target type: bytecode names the static type (IOException.printStackTrace()), not Throwable.
+    @ArchTest
+    static final ArchRule no_console_output_or_print_stack_trace = noClasses()
+            .should()
+            .accessField(System.class, "out")
+            .orShould()
+            .accessField(System.class, "err")
+            .orShould()
+            .callMethodWhere(target(name("printStackTrace")).and(target(owner(assignableTo(Throwable.class)))))
+            .because("issue #90: production code logs through SLF4J, so lines reach the configured format"
+                    + " and carry the trace id");
 }

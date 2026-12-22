@@ -21,8 +21,14 @@ public class SpringKafkaApplication {
     private static final Logger LOGGER = LoggerFactory.getLogger(SpringKafkaApplication.class);
 
     public static void main(String[] args) {
-        ConfigurableApplicationContext applicationContext = SpringApplication.run(SpringKafkaApplication.class, args);
+        int status = sendDemoMessages(SpringApplication.run(SpringKafkaApplication.class, args));
+        if (status != 0) {
+            System.exit(status);
+        }
+    }
 
+    /** Sends the demo messages and closes the context. Returns 0 when every send completed, 1 otherwise. */
+    static int sendDemoMessages(ConfigurableApplicationContext applicationContext) {
         try {
             KafkaProducer kafkaProducer = applicationContext.getBean(KafkaProducer.class);
             GreetingKafkaProducer greetingKafkaProducer = applicationContext.getBean(GreetingKafkaProducer.class);
@@ -48,10 +54,14 @@ public class SpringKafkaApplication {
 
             // Wait for the sends before the context (and the producers) close, or they could be lost.
             CompletableFuture.allOf(sends.toArray(CompletableFuture[]::new)).get(30, TimeUnit.SECONDS);
+            return 0;
         } catch (ExecutionException | TimeoutException e) {
             LOGGER.error("Not every message was sent", e);
+            return 1;
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
+            LOGGER.error("Interrupted while waiting for the messages to be sent", e);
+            return 1;
         } finally {
             applicationContext.close();
         }

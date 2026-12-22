@@ -1,6 +1,6 @@
 # 0006. Add observability with Actuator, Micrometer and OpenTelemetry
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-22
 - Issue: #90
 
@@ -21,7 +21,7 @@ integration tests on the runner's Docker.
   - Liveness and readiness probes are on (`management.endpoint.health.probes.enabled=true`). Readiness includes the
     database (`management.endpoint.health.group.readiness.include=readinessState,db`); liveness does not, so a
     database outage takes the instance out of rotation without restarting it.
-  - One business metric: the counter `employees.created` (Prometheus `employees_created_total`), incremented by
+  - One business metric: the counter `employees.registered` (Prometheus `employees_registered_total`; `_created` is reserved by the Prometheus format), incremented by
     `EmployeeServiceImpl.createEmployee` through a constructor-injected `MeterRegistry`.
   - Logs are plain text by default and ECS JSON with `logging.structured.format.console=ecs`. Both carry the trace id
     from Micrometer Tracing.
