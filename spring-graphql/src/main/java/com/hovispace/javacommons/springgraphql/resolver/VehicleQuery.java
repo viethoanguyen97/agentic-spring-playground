@@ -1,7 +1,10 @@
 package com.hovispace.javacommons.springgraphql.resolver;
 
 import com.hovispace.javacommons.springgraphql.entity.Vehicle;
+import com.hovispace.javacommons.springgraphql.service.InvalidArgumentException;
 import com.hovispace.javacommons.springgraphql.service.VehicleService;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.graphql.data.method.annotation.Argument;
 import org.springframework.graphql.data.method.annotation.QueryMapping;
@@ -25,12 +28,15 @@ public class VehicleQuery {
     }
 
     @QueryMapping
-    public List<Vehicle> vehicles(@Argument int count) {
-        return _vehicleService.getAllVehicles(count);
+    public List<Vehicle> vehicles(@Argument @Min(0) @Max(QueryLimits.MAX_COUNT) Integer count) {
+        return _vehicleService.getAllVehicles(count == null ? QueryLimits.DEFAULT_COUNT : count);
     }
 
     @QueryMapping
-    public Optional<Vehicle> vehicle(@Argument int id) {
+    public Optional<Vehicle> vehicle(@Argument Integer id) {
+        if (id == null) {
+            throw new InvalidArgumentException("id", "is required");
+        }
         return _vehicleService.getVehicle(id);
     }
 }

@@ -55,7 +55,8 @@ public class VehicleServiceIntegrationTest {
         assertThat(_vehicleService.getAllVehicles(1)).hasSize(1);
         assertThat(_vehicleService.getAllVehicles(2)).hasSize(2);
         assertThat(_vehicleService.getAllVehicles(3)).hasSize(2);
-        assertThat(_vehicleService.getAllVehicles(2)).containsExactlyInAnyOrder(vehicle1, vehicle2);
+        assertThat(_vehicleService.getAllVehicles(2)).containsExactly(vehicle1, vehicle2);
+        assertThat(_vehicleService.getAllVehicles(0)).isEmpty();
     }
 
     @Test

@@ -2,6 +2,8 @@ package com.hovispace.javacommons.springgraphql.resolver;
 
 import com.hovispace.javacommons.springgraphql.dao.PostDao;
 import com.hovispace.javacommons.springgraphql.entity.Post;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.graphql.data.method.annotation.Argument;
 import org.springframework.graphql.data.method.annotation.QueryMapping;
@@ -25,7 +27,10 @@ public class BlogQuery {
     }
 
     @QueryMapping
-    public List<Post> recentPosts(@Argument int count, @Argument int offset) {
-        return _postDao.getRecentPosts(count, offset);
+    public List<Post> recentPosts(
+            @Argument @Min(0) @Max(QueryLimits.MAX_COUNT) Integer count, @Argument @Min(0) Integer offset) {
+        return _postDao.getRecentPosts(
+                count == null ? QueryLimits.DEFAULT_COUNT : count,
+                offset == null ? QueryLimits.DEFAULT_OFFSET : offset);
     }
 }

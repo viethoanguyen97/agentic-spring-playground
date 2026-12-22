@@ -7,12 +7,16 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 
 import java.time.LocalDate;
 import java.util.Optional;
 
 import static java.util.Arrays.asList;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -27,10 +31,55 @@ public class VehicleServiceUnitTest {
         Vehicle vehicle1 = new Vehicle();
         Vehicle vehicle2 = new Vehicle();
 
-        when(_vehicleRepository.findAll()).thenReturn(asList(vehicle1, vehicle2));
+        when(_vehicleRepository.findAll(PageRequest.of(0, 1, Sort.by("id"))))
+                .thenReturn(new PageImpl<>(asList(vehicle1)));
+        when(_vehicleRepository.findAll(PageRequest.of(0, 2, Sort.by("id"))))
+                .thenReturn(new PageImpl<>(asList(vehicle1, vehicle2)));
 
         assertThat(vehicleService.getAllVehicles(1)).containsExactly(vehicle1);
         assertThat(vehicleService.getAllVehicles(2)).containsExactly(vehicle1, vehicle2);
+    }
+
+    @Test
+    public void getAllVehicles_requestsPageSortedById() {
+        VehicleService vehicleService = new VehicleService(_vehicleRepository);
+        when(_vehicleRepository.findAll(PageRequest.of(0, 2, Sort.by("id")))).thenReturn(new PageImpl<>(asList()));
+
+        vehicleService.getAllVehicles(2);
+
+        verify(_vehicleRepository).findAll(PageRequest.of(0, 2, Sort.by("id")));
+        verify(_vehicleRepository, never()).findAll();
+    }
+
+    @Test
+    public void getAllVehicles_withZeroCount_returnsEmptyWithoutQuery() {
+        VehicleService vehicleService = new VehicleService(_vehicleRepository);
+
+        assertThat(vehicleService.getAllVehicles(0)).isEmpty();
+
+        verifyNoInteractions(_vehicleRepository);
+    }
+
+    @Test
+    public void createVehicle_withInvalidDate_throwsInvalidArgumentException() {
+        VehicleService vehicleService = new VehicleService(_vehicleRepository);
+
+        assertThatThrownBy(() -> vehicleService.createVehicle("type", "model", "brand", "nope"))
+                .isInstanceOfSatisfying(InvalidArgumentException.class, e -> assertThat(e.getArgumentName())
+                        .isEqualTo("launchDate"));
+
+        verify(_vehicleRepository, never()).save(any());
+    }
+
+    @Test
+    public void createVehicle_withoutLaunchDate_savesVehicleWithNullDate() {
+        VehicleService vehicleService = new VehicleService(_vehicleRepository);
+
+        vehicleService.createVehicle("type", "model", "brand", null);
+
+        ArgumentCaptor<Vehicle> captor = ArgumentCaptor.forClass(Vehicle.class);
+        verify(_vehicleRepository).save(captor.capture());
+        assertThat(captor.getValue().getLaunchDate()).isNull();
     }
 
     @Test
