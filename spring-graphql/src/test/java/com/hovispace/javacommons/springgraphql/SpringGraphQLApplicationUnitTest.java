@@ -1,6 +1,5 @@
 package com.hovispace.javacommons.springgraphql;
 
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mockStatic;
 
 import org.junit.jupiter.api.Test;

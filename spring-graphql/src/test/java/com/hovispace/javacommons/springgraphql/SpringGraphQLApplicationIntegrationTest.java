@@ -133,8 +133,9 @@ class SpringGraphQLApplicationIntegrationTest {
                 .entity(String.class)
                 .isEqualTo("2020-07-27");
 
-        assertThat(_vehicleRepository.findAll()).hasSize(1).allSatisfy(v -> assertThat(v.getModelCode())
-                .isEqualTo("M1"));
+        assertThat(_vehicleRepository.findAll())
+                .hasSize(1)
+                .allSatisfy(v -> assertThat(v.getModelCode()).isEqualTo("M1"));
     }
 
     private static Vehicle newVehicle(String type, String modelCode, LocalDate launchDate) {
