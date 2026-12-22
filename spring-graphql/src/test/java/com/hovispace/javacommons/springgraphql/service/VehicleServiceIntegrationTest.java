@@ -1,17 +1,16 @@
 package com.hovispace.javacommons.springgraphql.service;
 
+import static com.google.common.collect.Iterables.getOnlyElement;
+import static org.assertj.core.api.Assertions.assertThat;
+
 import com.hovispace.javacommons.springgraphql.dao.VehicleRepository;
 import com.hovispace.javacommons.springgraphql.entity.Vehicle;
 import jakarta.annotation.Resource;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
-
-import java.util.Optional;
-
-import static com.google.common.collect.Iterables.getOnlyElement;
-import static org.assertj.core.api.Assertions.assertThat;
 
 @DataJpaTest
 public class VehicleServiceIntegrationTest {
@@ -36,7 +35,10 @@ public class VehicleServiceIntegrationTest {
         Vehicle vehicle = _vehicleService.createVehicle("typeTest", "modelCodeTest", "brandName", "2020-07-27");
 
         Vehicle actual = getOnlyElement(_vehicleRepository.findAll());
-        assertThat(actual).usingRecursiveComparison().ignoringFields("formattedDate").isEqualTo(vehicle);
+        assertThat(actual)
+                .usingRecursiveComparison()
+                .ignoringFields("formattedDate")
+                .isEqualTo(vehicle);
     }
 
     @Test
@@ -55,7 +57,8 @@ public class VehicleServiceIntegrationTest {
         assertThat(_vehicleService.getAllVehicles(1)).hasSize(1);
         assertThat(_vehicleService.getAllVehicles(2)).hasSize(2);
         assertThat(_vehicleService.getAllVehicles(3)).hasSize(2);
-        assertThat(_vehicleService.getAllVehicles(2)).containsExactlyInAnyOrder(vehicle1, vehicle2);
+        assertThat(_vehicleService.getAllVehicles(2)).containsExactly(vehicle1, vehicle2);
+        assertThat(_vehicleService.getAllVehicles(0)).isEmpty();
     }
 
     @Test
