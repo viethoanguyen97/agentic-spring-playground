@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.hovispace.javacommons.springdata.entity.Customer;
 import com.hovispace.javacommons.springdata.repository.CustomerRepository;
+import com.hovispace.javacommons.springdata.repository.PurchaseOrderRepository;
 import javax.sql.DataSource;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeEach;
@@ -34,8 +35,12 @@ class SchemaValidationIntegrationTest {
     @Autowired
     CustomerRepository customerRepository;
 
+    @Autowired
+    PurchaseOrderRepository purchaseOrderRepository;
+
     @BeforeEach
     void cleanUp() {
+        purchaseOrderRepository.deleteAllInBatch();
         customerRepository.deleteAllInBatch();
     }
 
