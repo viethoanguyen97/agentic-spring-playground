@@ -21,10 +21,7 @@ public class SpringKafkaApplication {
     private static final Logger LOGGER = LoggerFactory.getLogger(SpringKafkaApplication.class);
 
     public static void main(String[] args) {
-        int status = sendDemoMessages(SpringApplication.run(SpringKafkaApplication.class, args));
-        if (status != 0) {
-            System.exit(status);
-        }
+        System.exit(sendDemoMessages(SpringApplication.run(SpringKafkaApplication.class, args)));
     }
 
     /** Sends the demo messages and closes the context. Returns 0 when every send completed, 1 otherwise. */
