@@ -1,6 +1,6 @@
 # 0005. Version the spring-data schema with Flyway and test it on PostgreSQL
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-22
 - Issue: #89
 
