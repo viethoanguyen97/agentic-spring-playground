@@ -1,17 +1,24 @@
 package com.hovispace.javacommons.springtesting.service;
 
-import static java.util.Collections.singletonList;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.hovispace.javacommons.springtesting.dto.CreateEmployeeRequest;
+import com.hovispace.javacommons.springtesting.dto.EmployeeResponse;
+import com.hovispace.javacommons.springtesting.dto.UpdateEmployeeRequest;
 import com.hovispace.javacommons.springtesting.entity.Employee;
 import com.hovispace.javacommons.springtesting.repository.EmployeeRepository;
 import com.hovispace.javacommons.springtesting.service.impl.EmployeeServiceImpl;
 import jakarta.annotation.Resource;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
@@ -26,40 +33,85 @@ public class EmployeeServiceUnitTest {
 
     @Test
     public void test_that_getByName_returns_employee_if_name_is_vaid() {
-        // arrange
         Employee employee = new Employee("grapes");
         Mockito.when(_employeeRepository.findByName("grapes")).thenReturn(employee);
 
-        // act
         Employee found = _employeeService.getEmployeeByName("grapes");
 
-        // assert
         assertThat(found.getName()).isEqualTo("grapes");
     }
 
     @Test
-    public void test_that_getAllEmployees_returns_all_existed_employee() {
-        // arrange
-        Employee employee = new Employee("grapes");
-        Mockito.when(_employeeRepository.findAll()).thenReturn(singletonList(employee));
+    public void test_that_getEmployees_returns_mapped_page() {
+        PageRequest pageable = PageRequest.of(0, 20, Sort.by("name"));
+        Mockito.when(_employeeRepository.findAll(pageable))
+                .thenReturn(new PageImpl<>(List.of(new Employee("grapes")), pageable, 1));
 
-        // assert
-        assertThat(_employeeService.getAllEmployees()).containsExactly(employee);
+        assertThat(_employeeService.getEmployees(pageable).getContent())
+                .containsExactly(new EmployeeResponse(null, "grapes", null));
+    }
+
+    @Test
+    public void test_that_getEmployees_throws_for_unknown_sort_property() {
+        PageRequest pageable = PageRequest.of(0, 20, Sort.by("salary"));
+
+        assertThatThrownBy(() -> _employeeService.getEmployees(pageable))
+                .isInstanceOf(InvalidSortPropertyException.class)
+                .hasMessageContaining("salary");
+        Mockito.verifyNoInteractions(_employeeRepository);
     }
 
     @Test
     public void test_that_getEmployeeById_returns_employee_if_id_exists() {
-        Employee employee = new Employee("grapes");
-        Mockito.when(_employeeRepository.findById(1L)).thenReturn(Optional.of(employee));
+        Mockito.when(_employeeRepository.findById(1L)).thenReturn(Optional.of(new Employee("grapes")));
 
-        assertThat(_employeeService.getEmployeeById(1L)).contains(employee);
+        assertThat(_employeeService.getEmployeeById(1L).name()).isEqualTo("grapes");
     }
 
     @Test
-    public void test_that_getEmployeeById_returns_empty_if_id_does_not_exist() {
+    public void test_that_getEmployeeById_throws_not_found() {
         Mockito.when(_employeeRepository.findById(99L)).thenReturn(Optional.empty());
 
-        assertThat(_employeeService.getEmployeeById(99L)).isEmpty();
+        assertThatThrownBy(() -> _employeeService.getEmployeeById(99L))
+                .isInstanceOf(EmployeeNotFoundException.class)
+                .hasMessage("Employee 99 not found");
+    }
+
+    @Test
+    public void test_that_createEmployee_saves_and_maps() {
+        Mockito.when(_employeeRepository.saveAndFlush(Mockito.any(Employee.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        EmployeeResponse created = _employeeService.createEmployee(new CreateEmployeeRequest("grapes"));
+
+        assertThat(created.name()).isEqualTo("grapes");
+        Mockito.verify(_employeeRepository).saveAndFlush(Mockito.any(Employee.class));
+    }
+
+    @Test
+    public void test_that_updateEmployee_throws_conflict_when_version_differs() {
+        // a new Employee has a null version, so a request carrying 5 does not match
+        Mockito.when(_employeeRepository.findById(1L)).thenReturn(Optional.of(new Employee("grapes")));
+
+        assertThatThrownBy(() -> _employeeService.updateEmployee(1L, new UpdateEmployeeRequest("apples", 5L)))
+                .isInstanceOf(EmployeeVersionConflictException.class);
+        Mockito.verify(_employeeRepository, Mockito.never()).saveAndFlush(Mockito.any());
+    }
+
+    @Test
+    public void test_that_updateEmployee_throws_not_found_when_id_unknown() {
+        Mockito.when(_employeeRepository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> _employeeService.updateEmployee(99L, new UpdateEmployeeRequest("apples", 0L)))
+                .isInstanceOf(EmployeeNotFoundException.class);
+    }
+
+    @Test
+    public void test_that_deleteEmployee_throws_not_found_when_id_unknown() {
+        Mockito.when(_employeeRepository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> _employeeService.deleteEmployee(99L)).isInstanceOf(EmployeeNotFoundException.class);
+        Mockito.verify(_employeeRepository, Mockito.never()).delete(Mockito.any());
     }
 
     @TestConfiguration

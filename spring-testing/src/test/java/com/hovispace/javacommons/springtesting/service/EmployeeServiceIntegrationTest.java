@@ -1,5 +1,9 @@
 package com.hovispace.javacommons.springtesting.service;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.hovispace.javacommons.springtesting.dto.EmployeeResponse;
+import com.hovispace.javacommons.springtesting.dto.UpdateEmployeeRequest;
 import com.hovispace.javacommons.springtesting.entity.Employee;
 import com.hovispace.javacommons.springtesting.repository.EmployeeRepository;
 import com.hovispace.javacommons.springtesting.service.impl.EmployeeServiceImpl;
@@ -8,8 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
-
-import static org.assertj.core.api.Assertions.assertThat;
+import org.springframework.data.domain.PageRequest;
 
 @DataJpaTest
 public class EmployeeServiceIntegrationTest {
@@ -31,25 +34,31 @@ public class EmployeeServiceIntegrationTest {
 
     @Test
     public void test_that_getEmployeeByName_returns_employee_if_name_is_valid() {
-        //arrange
-        Employee employee = new Employee("grapes");
-        _employeeRepository.save(employee);
+        _employeeRepository.save(new Employee("grapes"));
 
-        //act
         Employee found = _employeeService.getEmployeeByName("grapes");
 
-        //assert
         assertThat(found.getName()).isEqualTo("grapes");
     }
 
     @Test
-    public void test_that_getAllEmployees_returns_all_existed_employee() {
-        //arrange
-        Employee employee = new Employee("grapes");
-        _employeeRepository.saveAndFlush(employee);
+    public void test_that_getEmployees_returns_saved_employees_as_dtos() {
+        _employeeRepository.saveAndFlush(new Employee("grapes"));
 
-        //assert
-        assertThat(_employeeService.getAllEmployees()).containsExactly(employee);
+        assertThat(_employeeService.getEmployees(PageRequest.of(0, 20)).getContent())
+                .extracting(EmployeeResponse::name)
+                .containsExactly("grapes");
     }
 
+    @Test
+    public void test_that_updateEmployee_returns_incremented_version() {
+        Employee saved = _employeeRepository.saveAndFlush(new Employee("grapes"));
+        assertThat(saved.getVersion()).isZero();
+
+        EmployeeResponse updated =
+                _employeeService.updateEmployee(saved.getId(), new UpdateEmployeeRequest("apples", 0L));
+
+        assertThat(updated.name()).isEqualTo("apples");
+        assertThat(updated.version()).isEqualTo(1L);
+    }
 }
