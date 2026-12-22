@@ -150,6 +150,7 @@
                 <version>3.16.0</version>
                 <configuration>
                     <release>${java.compiler.release}</release>
+                    <parameters>true</parameters>
                 </configuration>
             </plugin>
             <plugin>
