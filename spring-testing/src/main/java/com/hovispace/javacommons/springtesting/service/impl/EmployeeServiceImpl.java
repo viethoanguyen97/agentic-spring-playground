@@ -23,6 +23,7 @@ public class EmployeeServiceImpl implements EmployeeService {
 
     static final Set<String> ALLOWED_SORT_PROPERTIES = Set.of("id", "name");
 
+    // Counts created employees, but is not named employees.created: the Prometheus format reserves the suffix _created.
     public static final String EMPLOYEES_CREATED_METRIC = "employees.registered";
 
     private final EmployeeRepository _employeeRepository;

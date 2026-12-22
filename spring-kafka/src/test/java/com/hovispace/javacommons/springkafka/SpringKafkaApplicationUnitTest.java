@@ -59,4 +59,18 @@ public class SpringKafkaApplicationUnitTest {
         assertThat(SpringKafkaApplication.sendDemoMessages(_context)).isZero();
         verify(_context).close();
     }
+
+    @Test
+    public void test_that_sendDemoMessages_returns_non_zero_and_keeps_the_interrupt_flag_when_interrupted() {
+        stubProducers(new CompletableFuture<>());
+
+        Thread.currentThread().interrupt();
+        try {
+            assertThat(SpringKafkaApplication.sendDemoMessages(_context)).isEqualTo(1);
+        } finally {
+            // Thread.interrupted() also clears the flag, so it cannot leak into the next test
+            assertThat(Thread.interrupted()).isTrue();
+        }
+        verify(_context).close();
+    }
 }
