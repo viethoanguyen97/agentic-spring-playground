@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.graphql.test.autoconfigure.tester.AutoConfigureHttpGraphQlTester;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.graphql.execution.ErrorType;
 import org.springframework.graphql.test.tester.HttpGraphQlTester;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -30,8 +31,66 @@ class SpringGraphQLApplicationIntegrationTest {
     }
 
     @Test
-    void contextLoads_andServesGraphQlOverHttp() {
-        assertThat(_graphQlTester).isNotNull();
+    void createVehicle_withInvalidDate_returnsBadRequest() {
+        _graphQlTester
+                .document("mutation { createVehicle(type: \"car\", modelCode: \"M1\", launchDate: \"nope\") { id } }")
+                .execute()
+                .errors()
+                .satisfy(errors -> {
+                    assertThat(errors).hasSize(1);
+                    assertThat(errors.get(0).getErrorType()).isEqualTo(ErrorType.BAD_REQUEST);
+                    assertThat(errors.get(0).getMessage()).contains("launchDate");
+                });
+
+        assertThat(_vehicleRepository.findAll()).isEmpty();
+    }
+
+    @Test
+    void createVehicle_withoutLaunchDate_persistsVehicle() {
+        _graphQlTester
+                .document("mutation { createVehicle(type: \"car\", modelCode: \"M1\") { id launchDate } }")
+                .execute()
+                .errors()
+                .verify()
+                .path("createVehicle.launchDate")
+                .valueIsNull();
+
+        assertThat(_vehicleRepository.findAll()).hasSize(1);
+    }
+
+    @Test
+    void recentPosts_withNegativeCount_returnsBadRequest() {
+        _graphQlTester
+                .document("{ recentPosts(count: -1, offset: 0) { id } }")
+                .execute()
+                .errors()
+                .satisfy(errors -> {
+                    assertThat(errors).isNotEmpty();
+                    assertThat(errors.get(0).getErrorType()).isEqualTo(ErrorType.BAD_REQUEST);
+                    assertThat(errors.get(0).getMessage()).contains("count");
+                });
+    }
+
+    @Test
+    void recentPosts_withoutArguments_returnsTenPosts() {
+        _graphQlTester
+                .document("{ recentPosts { id } }")
+                .execute()
+                .path("recentPosts")
+                .entityList(Object.class)
+                .hasSize(10);
+    }
+
+    @Test
+    void vehicles_withZeroCount_returnsEmptyList() {
+        _vehicleRepository.save(newVehicle("car", "M1", null));
+
+        _graphQlTester
+                .document("{ vehicles(count: 0) { id } }")
+                .execute()
+                .path("vehicles")
+                .entityList(Object.class)
+                .hasSize(0);
     }
 
     @Test
