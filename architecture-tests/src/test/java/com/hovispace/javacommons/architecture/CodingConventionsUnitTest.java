@@ -3,16 +3,24 @@ package com.hovispace.javacommons.architecture;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.simpleNameEndingWith;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.fields;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noFields;
 
 import com.tngtech.archunit.base.DescribedPredicate;
+import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaField;
+import com.tngtech.archunit.core.domain.JavaMethod;
 import com.tngtech.archunit.core.domain.JavaModifier;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
+import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
+import com.tngtech.archunit.lang.ConditionEvents;
+import com.tngtech.archunit.lang.SimpleConditionEvent;
+import java.util.LinkedHashSet;
+import java.util.Set;
 
 /**
  * The conventions from CLAUDE.md, checked against the production classes of every module.
@@ -86,6 +94,33 @@ public class CodingConventionsUnitTest {
             .haveSimpleNameEndingWith("Controller")
             .allowEmptyShould(true)
             .because("CLAUDE.md: controllers are named *Controller");
+
+    // Only @RestController classes: GraphQL resolvers are @Controller classes that return entities on purpose.
+    private static final ArchCondition<JavaMethod> NOT_USE_ENTITY_TYPES_IN_SIGNATURE =
+            new ArchCondition<>("not use a class from an entity package as return type or parameter") {
+                @Override
+                public void check(JavaMethod method, ConditionEvents events) {
+                    Set<JavaClass> involved =
+                            new LinkedHashSet<>(method.getReturnType().getAllInvolvedRawTypes());
+                    method.getParameterTypes().forEach(type -> involved.addAll(type.getAllInvolvedRawTypes()));
+                    involved.stream()
+                            .filter(type -> type.getPackageName().matches(".*\\.entity(\\..*)?"))
+                            .forEach(type -> events.add(SimpleConditionEvent.violated(
+                                    method, method.getFullName() + " uses entity " + type.getName())));
+                }
+            };
+
+    @ArchTest
+    static final ArchRule rest_controllers_do_not_expose_entities = methods()
+            .that()
+            .arePublic()
+            .and()
+            .areDeclaredInClassesThat()
+            .areAnnotatedWith("org.springframework.web.bind.annotation.RestController")
+            .should(NOT_USE_ENTITY_TYPES_IN_SIGNATURE)
+            .allowEmptyShould(true)
+            .because("issue #88: REST controllers take and return DTOs, not entities;"
+                    + " GraphQL @Controller resolvers return entities on purpose and are not covered");
 
     @ArchTest
     static final ArchRule service_impls_implement_a_service = classes()
