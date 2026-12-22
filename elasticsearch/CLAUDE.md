@@ -21,4 +21,9 @@ static void elasticsearchProperties(DynamicPropertyRegistry registry) {
 
 Docker must be running. Indexing is near-real-time: assert on searches with Awaitility.
 
-`docker-compose.yml` starts one node plus Kibana (same image as the tests, security off) for running by hand; tests do not use it.
+The test image tag is the version of the `elasticsearch-java` client (`ElasticsearchImages`), so the
+server follows client bumps. If the image is not published yet, the pull fails: that is the signal.
+
+`docker-compose.yml` starts one node plus Kibana (security off) for running by hand; tests do not use
+it. It pins both images to the client version, and `ElasticsearchImagesUnitTest` fails when they
+differ. After a client bump, change the compose tags to match.
