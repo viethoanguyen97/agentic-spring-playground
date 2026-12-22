@@ -1,0 +1,14 @@
+# Code owners. GitHub reads this file from docs/ because none exists in .github/ or the root.
+# Later lines take precedence over earlier ones.
+
+# Agent harness, CI and repository settings
+/.github/      @viethoanguyen97
+/.claude/      @viethoanguyen97
+
+# Agent and contributor guides (root and module CLAUDE.md files)
+CLAUDE.md      @viethoanguyen97
+
+# Architecture decisions and the agent workflow guide
+/docs/adr/             @viethoanguyen97
+/docs/agent-workflow/  @viethoanguyen97
+/docs/CODEOWNERS       @viethoanguyen97

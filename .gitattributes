@@ -1,0 +1,10 @@
+# Shell scripts must keep LF, also when checked out on Windows (core.autocrlf=true).
+*.sh   text eol=lf
+# Windows scripts, should any be added.
+*.cmd  text eol=crlf
+*.bat  text eol=crlf
+# Binary files: never diff or convert.
+*.jar  binary
+*.png  binary
+*.jpg  binary
+*.gif  binary
