@@ -139,7 +139,9 @@ All managed by the Spring Boot BOM.
 ## CI/CD (GitHub Actions)
 
 - `ci.yml` — on push/PR to `master`: **Compile** (+ `spotless:check`) → **Unit Tests** and **Integration Tests**
-  (Testcontainers on the runner's Docker) → **Code Quality** on `master` only (JaCoCo, SonarCloud, Codecov).
+  (Testcontainers on the runner's Docker) → **Coverage** (JaCoCo, both test jobs combined; a PR fails when tests cover
+  less than 80% of its changed lines) → **Code Quality** (SonarCloud, Codecov; skipped without secrets, as on fork and
+  Dependabot PRs). Code Quality holds tokens, so it must never run code from the PR, Maven included.
 - `security.yml` — on push/PR to `master` and weekly: CodeQL (Java, workflows), dependency review (PRs; fails on high severity), CycloneDX SBOM artifact.
 - `claude.yml` — `@claude` mentions by the repo owner (write access, JDK 25 + Maven).
 - `agent-intake.yml`, `agent-implement.yml`, `agent-ci-fix.yml`, `agent-review.yml`, `agent-issue-closed.yml` — see Agent workflow above. `sync-labels.yml` — syncs `.github/labels.txt`.
