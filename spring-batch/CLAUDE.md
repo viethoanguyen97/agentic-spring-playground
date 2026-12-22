@@ -9,8 +9,9 @@ H2 in-memory holds both the batch metadata and the application data.
 - **Writer:** `RepositoryItemWriter<EmployeeSalary>` persists through `EmployeeSalaryRepository`.
 - **Configuration:** `BatchConfiguration` defines the Job, Step, reader, processor and writer beans.
 
-`java -jar target/spring-batch-1.0-exec.jar` starts the app and exits, because auto-launch is off; add
-`--spring.batch.job.name=employeeSalaryJob` to run the job. H2 has `runtime` scope.
+`java -jar target/spring-batch-1.0-exec.jar` starts the app, runs `employeeSalaryJob` once and exits. The empty
+`spring.batch.job.name` in `application.properties` does not turn auto-launch off: Boot still runs the only job.
+H2 has `runtime` scope.
 
 ## Pitfalls
 
@@ -20,5 +21,5 @@ H2 in-memory holds both the batch metadata and the application data.
 - Item classes moved to `org.springframework.batch.infrastructure.item.*` (from `org.springframework.batch.item.*`). Old imports do not compile.
 - Chunk API: `.chunk(size).transactionManager(txManager)`, not `.chunk(size, txManager)`.
 - `FlatFileItemReaderBuilder.build()` throws checked exceptions.
-- Auto-launch is off (`spring.batch.job.name=` in `application.properties`). Tests launch the job
-  through `JobLauncherTestUtils`, with `@SpringBatchTest` + `@SpringBootTest`.
+- The job also runs on every normal start (see above); `spring.batch.job.enabled=false` is what turns that off.
+  Tests launch the job through `JobLauncherTestUtils`, with `@SpringBatchTest` + `@SpringBootTest`.
