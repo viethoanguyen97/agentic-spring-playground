@@ -41,7 +41,9 @@ public class KafkaProducerConfiguration {
      */
     @Bean
     public KafkaTemplate<String, String> kafkaTemplate() {
-        return new KafkaTemplate<>(producerFactory());
+        KafkaTemplate<String, String> template = new KafkaTemplate<>(producerFactory());
+        template.setObservationEnabled(true);
+        return template;
     }
 
     @Bean
@@ -56,7 +58,9 @@ public class KafkaProducerConfiguration {
 
     @Bean
     public KafkaTemplate<String, Greeting> greetingKafkaTemplate() {
-        return new KafkaTemplate<>(greetingProducerFactory());
+        KafkaTemplate<String, Greeting> template = new KafkaTemplate<>(greetingProducerFactory());
+        template.setObservationEnabled(true);
+        return template;
     }
 
     /**
@@ -75,6 +79,8 @@ public class KafkaProducerConfiguration {
 
     @Bean
     public KafkaTemplate<String, byte[]> deadLetterKafkaTemplate() {
-        return new KafkaTemplate<>(deadLetterProducerFactory());
+        KafkaTemplate<String, byte[]> template = new KafkaTemplate<>(deadLetterProducerFactory());
+        template.setObservationEnabled(true);
+        return template;
     }
 }

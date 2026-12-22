@@ -1,6 +1,7 @@
 package com.hovispace.javacommons.springkafka;
 
 import com.hovispace.javacommons.springkafka.config.KafkaTopicConfiguration;
+import io.micrometer.tracing.Tracer;
 import org.apache.kafka.clients.admin.NewTopic;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
@@ -26,6 +27,26 @@ public class KafkaTestConfiguration {
                 .partitions(1)
                 .replicas(1)
                 .build();
+    }
+
+    public static final String TRACING_TOPIC = "tracing-test";
+
+    @Bean
+    public NewTopic tracingTestTopic() {
+        return TopicBuilder.name(TRACING_TOPIC).partitions(1).replicas(1).build();
+    }
+
+    @Bean
+    public NewTopic tracingTestDeadLetterTopic() {
+        return TopicBuilder.name(TRACING_TOPIC + KafkaTopicConfiguration.DLT_SUFFIX)
+                .partitions(1)
+                .replicas(1)
+                .build();
+    }
+
+    @Bean
+    public TracingTestListener tracingTestListener(Tracer tracer) {
+        return new TracingTestListener(tracer);
     }
 
     @Bean

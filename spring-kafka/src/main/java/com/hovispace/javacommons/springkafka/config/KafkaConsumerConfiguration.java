@@ -109,11 +109,12 @@ public class KafkaConsumerConfiguration {
         return newFactory(greetingConsumerFactory());
     }
 
-    /** Every container factory gets the same error handler (retries, then dead-letter topic). */
+    /** Every container factory gets the same error handler (retries, then dead-letter topic) and observation. */
     private <K, V> ConcurrentKafkaListenerContainerFactory<K, V> newFactory(ConsumerFactory<K, V> consumerFactory) {
         ConcurrentKafkaListenerContainerFactory<K, V> factory = new ConcurrentKafkaListenerContainerFactory<>();
         factory.setConsumerFactory(consumerFactory);
         factory.setCommonErrorHandler(_errorHandler);
+        factory.getContainerProperties().setObservationEnabled(true);
         return factory;
     }
 }

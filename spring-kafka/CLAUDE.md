@@ -54,6 +54,17 @@ with Awaitility, never `Thread.sleep`.
 Test-only listeners (`FailingTestListener`) are beans of `KafkaTestConfiguration` (`@TestConfiguration`), never
 `@Component`, so the production scan does not find them.
 
+## Observability (ADR 0006)
+
+- Tracing comes from `spring-boot-starter-opentelemetry`. There is no web server, so no Actuator endpoints.
+- Boot's `spring.kafka.*.observation-enabled` does nothing here (the module builds its own beans). Observation is
+  switched on by hand: `setObservationEnabled(true)` on each of the three templates in `KafkaProducerConfiguration` and
+  on the container properties in `KafkaConsumerConfiguration.newFactory`. A new template or factory must do the same.
+- `management.otlp.metrics.export.enabled=false` (no backend; otherwise metrics are pushed to localhost every minute).
+- `KafkaTracingIntegrationTest` checks that the producer's trace id is current in `TracingTestListener`. In tests Boot
+  uses a no-op tracer, so `AbstractKafkaIntegrationTest` carries `@AutoConfigureTracing` (never put it on a subclass).
+- `SpringKafkaApplication.sendDemoMessages` closes the context and returns a status; `main` exits non-zero when a send failed.
+
 ## Pitfalls
 
 - `KafkaTemplate.send()` returns `CompletableFuture`; `ListenableFuture` is gone.

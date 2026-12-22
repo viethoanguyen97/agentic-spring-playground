@@ -7,6 +7,7 @@ import com.hovispace.javacommons.springtesting.dto.UpdateEmployeeRequest;
 import com.hovispace.javacommons.springtesting.entity.Employee;
 import com.hovispace.javacommons.springtesting.repository.EmployeeRepository;
 import com.hovispace.javacommons.springtesting.service.impl.EmployeeServiceImpl;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import jakarta.annotation.Resource;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
@@ -22,7 +23,7 @@ public class EmployeeServiceIntegrationTest {
 
         @Bean
         public EmployeeService employeeService(EmployeeRepository employeeRepository) {
-            return new EmployeeServiceImpl(employeeRepository);
+            return new EmployeeServiceImpl(employeeRepository, new SimpleMeterRegistry());
         }
     }
 

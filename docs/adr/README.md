@@ -10,3 +10,4 @@ How and why the repository is built the way it is. For how the agent workflow wo
 | [0003](0003-parallel-reviewers-with-one-advisory-comment.md) | Review every PR with parallel reviewers and one advisory comment | Accepted |
 | [0004](0004-agents-hold-no-credential-that-can-write.md) | Agents hold no credential that can write | Accepted |
 | [0005](0005-flyway-migrations-and-postgresql-tests-in-spring-data.md) | Version the spring-data schema with Flyway and test it on PostgreSQL | Accepted |
+| [0006](0006-observability-with-actuator-micrometer-and-opentelemetry.md) | Add observability with Actuator, Micrometer and OpenTelemetry | Accepted |

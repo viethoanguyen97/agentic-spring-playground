@@ -44,5 +44,23 @@ Pitfall: the new version only shows in the response if the change is flushed (`s
 
 Pitfall: `@Valid` is silently ignored without `spring-boot-starter-validation` (no Hibernate Validator on the classpath).
 
+## Observability (ADR 0006)
+
+- **Actuator:** only `health` is exposed over HTTP (Boot default; `management.endpoints.web.exposure.include` is not set).
+  Add e.g. `health,prometheus` to scrape metrics. No Spring Security here, so do not expose more on a real network.
+- **Probes:** `/actuator/health/liveness` (no database) and `/actuator/health/readiness` (`readinessState,db`).
+  `management.endpoint.health.probes.enabled=true` is required: outside Kubernetes Boot does not create the groups.
+- **Business metric:** counter `employees.registered` in `EmployeeServiceImpl` (Prometheus `employees_registered_total`;
+  a name ending in `.created` would lose its suffix, `_created` is reserved). It counts after `saveAndFlush`, inside the
+  transaction, so a later commit failure would still be counted.
+- **Logs:** plain by default, JSON with `logging.structured.format.console=ecs`. The trace id is in both.
+- **Tracing:** OpenTelemetry starter, sampling 1.0. `management.otlp.metrics.export.enabled=false` because there is no
+  backend; otherwise metrics are pushed to localhost every minute.
+- Tests: in a `@SpringBootTest` Boot swaps in a no-op tracer and turns metrics export off, so tests need
+  `@AutoConfigureMetrics` / `@AutoConfigureTracing` (`spring-boot-micrometer-*-test`, test scope).
+  `StructuredLoggingIntegrationTest` resets the logging system first, because Boot keeps the format of the first context
+  in the JVM, and uses `@DirtiesContext`.
+- Readiness going DOWN is not tested: an in-memory H2 cannot be taken down reliably.
+
 When adding a testing pattern, add it here as an example, named `*UnitTest` or `*IntegrationTest`.
 See the root `CLAUDE.md` for where the Spring Boot 4 test annotations live now.

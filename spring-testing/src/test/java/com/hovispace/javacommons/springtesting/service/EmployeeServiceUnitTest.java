@@ -9,6 +9,8 @@ import com.hovispace.javacommons.springtesting.dto.UpdateEmployeeRequest;
 import com.hovispace.javacommons.springtesting.entity.Employee;
 import com.hovispace.javacommons.springtesting.repository.EmployeeRepository;
 import com.hovispace.javacommons.springtesting.service.impl.EmployeeServiceImpl;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import jakarta.annotation.Resource;
 import java.util.List;
 import java.util.Optional;
@@ -30,6 +32,9 @@ public class EmployeeServiceUnitTest {
 
     @Resource
     private EmployeeService _employeeService;
+
+    @Resource
+    private MeterRegistry _meterRegistry;
 
     @Test
     public void test_that_getByName_returns_employee_if_name_is_vaid() {
@@ -89,6 +94,29 @@ public class EmployeeServiceUnitTest {
     }
 
     @Test
+    public void test_that_createEmployee_increments_the_employees_created_counter() {
+        double before = createdCount();
+        Mockito.when(_employeeRepository.saveAndFlush(Mockito.any(Employee.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        _employeeService.createEmployee(new CreateEmployeeRequest("grapes"));
+        assertThat(createdCount()).isEqualTo(before + 1);
+
+        Mockito.when(_employeeRepository.saveAndFlush(Mockito.any(Employee.class)))
+                .thenThrow(new IllegalStateException("db down"));
+        assertThatThrownBy(() -> _employeeService.createEmployee(new CreateEmployeeRequest("apples")))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(createdCount()).isEqualTo(before + 1);
+    }
+
+    private double createdCount() {
+        return _meterRegistry
+                .get(EmployeeServiceImpl.EMPLOYEES_CREATED_METRIC)
+                .counter()
+                .count();
+    }
+
+    @Test
     public void test_that_updateEmployee_throws_conflict_when_version_differs() {
         // a new Employee has a null version, so a request carrying 5 does not match
         Mockito.when(_employeeRepository.findById(1L)).thenReturn(Optional.of(new Employee("grapes")));
@@ -118,8 +146,13 @@ public class EmployeeServiceUnitTest {
     static class EmployeeServiceUnitTestContextConfiguration {
 
         @Bean
-        public EmployeeService employeeService(EmployeeRepository employeeRepository) {
-            return new EmployeeServiceImpl(employeeRepository);
+        public MeterRegistry meterRegistry() {
+            return new SimpleMeterRegistry();
+        }
+
+        @Bean
+        public EmployeeService employeeService(EmployeeRepository employeeRepository, MeterRegistry meterRegistry) {
+            return new EmployeeServiceImpl(employeeRepository, meterRegistry);
         }
     }
 }
