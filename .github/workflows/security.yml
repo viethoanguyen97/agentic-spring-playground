@@ -83,12 +83,20 @@ jobs:
           java-version: '25'
           distribution: 'temurin'
 
-      - name: Restore Maven cache
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Cache Maven packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.m2/repository
-          key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
-          restore-keys: ${{ runner.os }}-maven-
+          # Own key: no other job downloads the CycloneDX plugin, so a shared cache never holds it and
+          # every run would fetch it from Maven Central and hit 429 rate limits.
+          key: ${{ runner.os }}-maven-sbom-${{ hashFiles('**/pom.xml') }}
+          restore-keys: |
+            ${{ runner.os }}-maven-sbom-
+            ${{ runner.os }}-maven-
+
+      - name: Drop cached download failures
+        # Same as in ci.yml: Maven does not retry a download that a cached marker says has failed.
+        run: find ~/.m2/repository \( -name "*.lastUpdated" -o -name "resolver-status.properties" \) -delete 2>/dev/null || true
 
       - name: Build SBOM
         # Fully qualified with a version: the plugin is not in the POM, and Maven would take the latest.
