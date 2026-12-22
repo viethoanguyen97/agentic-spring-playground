@@ -37,6 +37,12 @@
         </dependency>
         <dependency>
             <groupId>com.hovispace</groupId>
+            <artifactId>spring-data</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.hovispace</groupId>
             <artifactId>spring-graphql</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>
