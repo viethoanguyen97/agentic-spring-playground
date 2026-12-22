@@ -138,12 +138,32 @@
                 </excludes>
             </testResource>
         </testResources>
+        <pluginManagement>
+            <plugins>
+                <!--
+                    Executable jars. Only the application modules declare this plugin in their own
+                    <build>. The plain jar stays the main artifact (architecture-tests depends on it);
+                    the runnable one is <module>-<version>-exec.jar.
+                -->
+                <plugin>
+                    <groupId>org.springframework.boot</groupId>
+                    <artifactId>spring-boot-maven-plugin</artifactId>
+                    <version>${spring.boot.version}</version>
+                    <executions>
+                        <execution>
+                            <id>repackage</id>
+                            <goals>
+                                <goal>repackage</goal>
+                            </goals>
+                            <configuration>
+                                <classifier>exec</classifier>
+                            </configuration>
+                        </execution>
+                    </executions>
+                </plugin>
+            </plugins>
+        </pluginManagement>
         <plugins>
-            <plugin>
-                <groupId>org.springframework.boot</groupId>
-                <artifactId>spring-boot-maven-plugin</artifactId>
-                <version>${spring.boot.version}</version>
-            </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
@@ -192,6 +212,49 @@
                                     <version>[${java.compiler.release},)</version>
                                     <message>JDK ${java.compiler.release}+ is required. Set JAVA_HOME (for Claude Code: "env" in .claude/settings.local.json).</message>
                                 </requireJavaVersion>
+                            </rules>
+                        </configuration>
+                    </execution>
+                    <!--
+                        Test libraries must have test scope, so they never ship in an application jar.
+                        Format: groupId:artifactId:version:type:scope. Transitive dependencies are checked too.
+                    -->
+                    <execution>
+                        <id>enforce-test-scope</id>
+                        <goals>
+                            <goal>enforce</goal>
+                        </goals>
+                        <configuration>
+                            <rules>
+                                <bannedDependencies>
+                                    <message>Test library outside test scope. Give it &lt;scope&gt;test&lt;/scope&gt;.</message>
+                                    <excludes>
+                                        <exclude>org.junit.jupiter:*:*:*:compile</exclude>
+                                        <exclude>org.junit.jupiter:*:*:*:runtime</exclude>
+                                        <exclude>org.junit.platform:*:*:*:compile</exclude>
+                                        <exclude>org.junit.platform:*:*:*:runtime</exclude>
+                                        <exclude>junit:junit:*:*:compile</exclude>
+                                        <exclude>junit:junit:*:*:runtime</exclude>
+                                        <exclude>org.mockito:*:*:*:compile</exclude>
+                                        <exclude>org.mockito:*:*:*:runtime</exclude>
+                                        <exclude>org.assertj:*:*:*:compile</exclude>
+                                        <exclude>org.assertj:*:*:*:runtime</exclude>
+                                        <exclude>org.hamcrest:*:*:*:compile</exclude>
+                                        <exclude>org.hamcrest:*:*:*:runtime</exclude>
+                                        <exclude>org.awaitility:*:*:*:compile</exclude>
+                                        <exclude>org.awaitility:*:*:*:runtime</exclude>
+                                        <exclude>com.jayway.jsonpath:json-path:*:*:compile</exclude>
+                                        <exclude>com.jayway.jsonpath:json-path:*:*:runtime</exclude>
+                                        <exclude>org.springframework:spring-test:*:*:compile</exclude>
+                                        <exclude>org.springframework:spring-test:*:*:runtime</exclude>
+                                        <exclude>org.springframework.boot:*-test:*:*:compile</exclude>
+                                        <exclude>org.springframework.boot:*-test:*:*:runtime</exclude>
+                                        <exclude>org.springframework.boot:spring-boot-test-autoconfigure:*:*:compile</exclude>
+                                        <exclude>org.springframework.boot:spring-boot-test-autoconfigure:*:*:runtime</exclude>
+                                        <exclude>org.testcontainers:*:*:*:compile</exclude>
+                                        <exclude>org.testcontainers:*:*:*:runtime</exclude>
+                                    </excludes>
+                                </bannedDependencies>
                             </rules>
                         </configuration>
                     </execution>

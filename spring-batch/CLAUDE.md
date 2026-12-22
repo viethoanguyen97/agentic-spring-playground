@@ -9,6 +9,9 @@ H2 in-memory holds both the batch metadata and the application data.
 - **Writer:** `RepositoryItemWriter<EmployeeSalary>` persists through `EmployeeSalaryRepository`.
 - **Configuration:** `BatchConfiguration` defines the Job, Step, reader, processor and writer beans.
 
+`java -jar target/spring-batch-1.0-exec.jar` starts the app and exits, because auto-launch is off; add
+`--spring.batch.job.name=employeeSalaryJob` to run the job. H2 has `runtime` scope.
+
 ## Pitfalls
 
 - Use `spring-boot-starter-batch-jdbc`, not `spring-boot-starter-batch`: Spring Boot 4 split the starter.

@@ -9,6 +9,12 @@ Kafka producer and consumer examples with JSON (Jackson) payloads.
   what it received (`getReceivedGreetings()`) so tests can check it.
 - Listeners without a `containerFactory` use the bean named `kafkaListenerContainerFactory`.
 
+The module depends on `spring-boot-starter-kafka`. Boot's `KafkaAutoConfiguration` backs off for every bean the
+configuration classes define (`KafkaTemplate`, `ProducerFactory`, `ConsumerFactory`, `KafkaAdmin`,
+`kafkaListenerContainerFactory`), so `kafka.bootstrapAddress` stays the only broker setting. There is no web server
+(no web dependency). Runs with `java -jar target/spring-kafka-1.0-exec.jar`; it needs a broker at
+`kafka.bootstrapAddress`.
+
 ## Tests
 
 `GreetingKafkaIntegrationTest` starts a broker with Testcontainers (`apache/kafka`) and sets

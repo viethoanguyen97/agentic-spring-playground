@@ -17,5 +17,8 @@ GraphiQL runs at `http://localhost:9001/graphiql` when the app runs locally (`sp
 `HttpGraphQlTester`) that runs every query and mutation. The blog data (`PostDao`) is in memory and shared by the
 context, so blog assertions must not depend on test order.
 
+Runs with `java -jar target/spring-graphql-1.0-exec.jar`.
+
 Pitfall: JPA needs `spring-boot-starter-data-jpa` plus a runtime-scoped H2. Test-scoped `*-jpa-test` artifacts hide a
-missing runtime auto-configuration: `@DataJpaTest` passes while the application fails to start.
+missing runtime auto-configuration: `@DataJpaTest` passes while the application fails to start. The same holds for
+the web and GraphQL starters: keep them at compile scope.

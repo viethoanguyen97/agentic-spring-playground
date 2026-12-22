@@ -46,6 +46,13 @@ mvn spotless:apply                                # format files changed vs orig
 mvn spotless:check                                # what CI runs
 ```
 
+The four application modules (`spring-testing`, `spring-graphql`, `spring-kafka`, `spring-batch`) also build a
+runnable `<module>/target/<module>-1.0-exec.jar` (`java -jar ...`). The plain jar stays the main artifact because
+`architecture-tests` depends on it. Test libraries (JUnit, Mockito, AssertJ, Hamcrest, Awaitility, `spring-test`,
+`spring-boot-*-test`, Testcontainers) must have `test` scope: the `enforce-test-scope` rule of `maven-enforcer-plugin`
+fails the build at `validate` otherwise, transitive dependencies included. If a production dependency drags one in,
+add an `<exclusion>` to it.
+
 **Definition of done** for a code change: it compiles, `spotless:check` passes, unit tests and
 architecture rules pass, and the integration tests of touched modules pass (CI runs them if Docker
 is not available locally). New behaviour comes with a test.
@@ -146,5 +153,7 @@ Secrets: `SONAR_TOKEN` (SonarCloud organization `viethoanguyen97`, project `viet
 1. Standard Maven layout; `pom.xml` with parent `com.hovispace:java-commons:1.0`.
 2. Register it in the root `pom.xml` `<modules>` (before `architecture-tests`).
 3. If it has production code, add it as a dependency of `architecture-tests/pom.xml`.
-4. Package `com.hovispace.javacommons.<modulename>`; tests named `*UnitTest` / `*IntegrationTest`.
-5. Add `<module>/CLAUDE.md` with what is specific to it, and a row to the table above.
+4. An application module (with a `@SpringBootApplication`) declares `spring-boot-maven-plugin` in its `<build><plugins>`
+   (no version, no configuration: the root `pluginManagement` binds `repackage` with classifier `exec`).
+5. Package `com.hovispace.javacommons.<modulename>`; tests named `*UnitTest` / `*IntegrationTest`.
+6. Add `<module>/CLAUDE.md` with what is specific to it, and a row to the table above.
