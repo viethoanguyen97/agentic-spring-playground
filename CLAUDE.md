@@ -22,7 +22,7 @@ with module-specific notes and pitfalls; read it before changing that module.
 | `elasticsearch` | `com.hovispace.javacommons.elasticsearch` | Elasticsearch 9.x Java API Client (`elasticsearch-java` + `elasticsearch-rest5-client`) | yes |
 | `java-security` | `com.hovispace.javacommons.javasecurity` (tests only) | Guava, Commons Codec 1.23.0 | no |
 | `spring-batch` | `com.hovispace.javacommons.springbatch` | `spring-boot-starter-batch-jdbc`, Spring Batch 6.x, JPA, H2 | no |
-| `spring-data` | — | Placeholder, no source yet | — |
+| `spring-data` | `com.hovispace.javacommons.springdata` | `spring-boot-starter-data-jpa`, `spring-boot-starter-flyway`, PostgreSQL (Testcontainers) | yes |
 | `spring-graphql` | `com.hovispace.javacommons.springgraphql` | `spring-boot-starter-graphql` | no |
 | `spring-kafka` | `com.hovispace.javacommons.springkafka` | Spring Kafka 4.x | yes |
 | `spring-testing` | `com.hovispace.javacommons.springtesting` | Spring Boot Test, JPA, H2 | no |
@@ -46,7 +46,7 @@ mvn spotless:apply                                # format files changed vs orig
 mvn spotless:check                                # what CI runs
 ```
 
-The four application modules (`spring-testing`, `spring-graphql`, `spring-kafka`, `spring-batch`) also build a
+The five application modules (`spring-testing`, `spring-graphql`, `spring-kafka`, `spring-batch`, `spring-data`) also build a
 runnable `<module>/target/<module>-1.0-exec.jar` (`java -jar ...`). The plain jar stays the main artifact because
 `architecture-tests` depends on it. Test libraries (JUnit, Mockito, AssertJ, Hamcrest, Awaitility, `spring-test`,
 `spring-boot-*-test`, Testcontainers) must have `test` scope: the `enforce-test-scope` rule of `maven-enforcer-plugin`
