@@ -2,7 +2,6 @@ package com.hovispace.javacommons.elasticsearch;
 
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.testcontainers.elasticsearch.ElasticsearchContainer;
-import org.testcontainers.utility.DockerImageName;
 
 /**
  * One Elasticsearch node shared by every integration test of this module, started on first use.
@@ -18,10 +17,8 @@ import org.testcontainers.utility.DockerImageName;
  */
 public final class ElasticsearchTestContainer {
 
-    private static final DockerImageName IMAGE =
-            DockerImageName.parse("docker.elastic.co/elasticsearch/elasticsearch:9.0.1");
-
-    private static final ElasticsearchContainer CONTAINER = new ElasticsearchContainer(IMAGE)
+    private static final ElasticsearchContainer CONTAINER = new ElasticsearchContainer(
+                    ElasticsearchImages.elasticsearchImage())
             .withEnv("xpack.security.enabled", "false")
             .withEnv("ES_JAVA_OPTS", "-Xms256m -Xmx256m");
 
