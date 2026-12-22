@@ -1,7 +1,14 @@
 package com.hovispace.javacommons.springgraphql.service;
 
+import static java.util.Arrays.asList;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.*;
+
 import com.hovispace.javacommons.springgraphql.dao.VehicleRepository;
 import com.hovispace.javacommons.springgraphql.entity.Vehicle;
+import java.time.LocalDate;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -10,14 +17,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
-
-import java.time.LocalDate;
-import java.util.Optional;
-
-import static java.util.Arrays.asList;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 public class VehicleServiceUnitTest {
@@ -65,8 +64,9 @@ public class VehicleServiceUnitTest {
         VehicleService vehicleService = new VehicleService(_vehicleRepository);
 
         assertThatThrownBy(() -> vehicleService.createVehicle("type", "model", "brand", "nope"))
-                .isInstanceOfSatisfying(InvalidArgumentException.class, e -> assertThat(e.getArgumentName())
-                        .isEqualTo("launchDate"));
+                .isInstanceOfSatisfying(
+                        InvalidArgumentException.class,
+                        e -> assertThat(e.getArgumentName()).isEqualTo("launchDate"));
 
         verify(_vehicleRepository, never()).save(any());
     }

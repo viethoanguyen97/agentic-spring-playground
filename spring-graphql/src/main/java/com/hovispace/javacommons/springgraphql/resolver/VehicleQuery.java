@@ -5,13 +5,12 @@ import com.hovispace.javacommons.springgraphql.service.InvalidArgumentException;
 import com.hovispace.javacommons.springgraphql.service.VehicleService;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import java.util.List;
+import java.util.Optional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.graphql.data.method.annotation.Argument;
 import org.springframework.graphql.data.method.annotation.QueryMapping;
 import org.springframework.stereotype.Controller;
-
-import java.util.List;
-import java.util.Optional;
 
 /**
  * GraphQL query resolver for vehicle-related queries.
