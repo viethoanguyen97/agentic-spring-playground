@@ -4,12 +4,31 @@ Reference module for Spring Boot testing patterns, around an `Employee` REST API
 (`EmployeeController` → `EmployeeService`/`EmployeeServiceImpl` → `EmployeeRepository`, H2).
 
 Shows:
-- web slice test with `@WebMvcTest`, `MockMvc` and `@MockitoBean` (`EmployeeControllerUnitTest`)
+- web slice test with `@WebMvcTest`, `MockMvc` and `@MockitoBean` (`EmployeeControllerUnitTest`); the `@RestControllerAdvice` is part of the slice, so error responses are tested here too
 - service test with `@SpringJUnitConfig` and `@MockitoBean` (`EmployeeServiceUnitTest`)
 - JPA tests on H2 with `@DataJpaTest` / `TestEntityManager` (`EmployeeRepositoryIntegrationTest`, `EmployeeServiceIntegrationTest`)
 - full-context test with `@SpringBootTest` + `@AutoConfigureMockMvc` and no mocks, controller → service → repository → H2 (`EmployeeControllerIntegrationTest`); isolated with `deleteAllInBatch()` in `@BeforeEach`, not `@Transactional`, so the request runs outside the test transaction like a real one
+- problem-details assertions: send `.accept(APPLICATION_JSON, APPLICATION_PROBLEM_JSON)`, then check `content().contentTypeCompatibleWith(APPLICATION_PROBLEM_JSON)`, `$.status`, `$.title` and `$.errors[*]`
+- optimistic-lock conflict: `test_that_updateEmployee_returns_409_when_version_is_stale` (full context) and the two 409 tests in the slice test (service-level version mismatch, and `ObjectOptimisticLockingFailureException` from a real race)
+- `Pageable` in `@WebMvcTest`: capture the `Pageable` the controller passes on with an `ArgumentCaptor` to check the page-size limit
 
-The read endpoint `GET /api/employees/{id}` returns 200 or an empty 404 (`ResponseEntity`, no exception handling); both cases are covered in `EmployeeControllerUnitTest` and `EmployeeControllerIntegrationTest`.
+## The API
+
+`GET /api/employees` (paged), `GET|PUT|DELETE /api/employees/{id}`, `POST /api/employees` (201 with `Location`).
+Controllers take and return DTO records from the `dto` package, never the `Employee` entity; the architecture rule
+`rest_controllers_do_not_expose_entities` enforces it for `@RestController` classes (GraphQL resolvers are
+`@Controller` classes and are exempt).
+
+- **Errors** are RFC 9457 `ProblemDetail`s from `RestExceptionHandler` (extends `ResponseEntityExceptionHandler`):
+  400 for invalid fields (property `errors`: list of `field`/`message`) and for an unknown sort property, 404 for an
+  unknown id, 409 for a version conflict.
+- **Paging:** default size and maximum come from `spring.data.web.pageable.*` in `application.properties`. A larger
+  size is clamped to the maximum, not rejected. The response is a `PagedModel` (`content`, `page`). Sorting is
+  limited to the whitelist in `EmployeeServiceImpl`; anything else is a 400, not a 500.
+- **Optimistic locking:** `Employee` has `@Version`. The client sends `version` in the `PUT` body; the service
+  compares it with the loaded entity (409 on mismatch) and `@Version` catches real races (also 409).
+- **Transactions:** `@Transactional(readOnly = true)` on reads and `@Transactional` on writes, on the service.
+  `spring.jpa.open-in-view=false`, so lazy loading outside the service does not work.
 
 Runs with `java -jar target/spring-testing-1.0-exec.jar`. It depends on `spring-boot-starter-webmvc` and
 `spring-boot-starter-data-jpa` (H2 at runtime): the test-scoped `*-test` slice artifacts hid the missing runtime
@@ -18,6 +37,12 @@ auto-configuration, so the tests passed while the jar could not start.
 Pitfall: JPA entities need a protected no-arg constructor; slice tests that read back from the same persistence context will not show it if one is missing.
 
 Pitfall: the root build compiles with `-parameters`, so unnamed `@PathVariable`/`@RequestParam`/`@Argument` bind by parameter name. A module that overrides the compiler configuration must keep `<parameters>true</parameters>`, or they fail at request time with "Name for argument of type ... not specified".
+
+Pitfall: `@PageableDefault` has its own default size (10) and overrides the configured default page size. Use `@SortDefault` for a stable order.
+
+Pitfall: the new version only shows in the response if the change is flushed (`saveAndFlush`); setting `version` on a managed entity does nothing in Hibernate.
+
+Pitfall: `@Valid` is silently ignored without `spring-boot-starter-validation` (no Hibernate Validator on the classpath).
 
 When adding a testing pattern, add it here as an example, named `*UnitTest` or `*IntegrationTest`.
 See the root `CLAUDE.md` for where the Spring Boot 4 test annotations live now.
