@@ -2,6 +2,7 @@ package com.hovispace.javacommons.springkafka.config;
 
 import com.google.common.collect.ImmutableMap;
 import com.hovispace.javacommons.springkafka.entity.Greeting;
+import org.apache.kafka.common.serialization.ByteArraySerializer;
 import org.apache.kafka.common.serialization.StringSerializer;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -60,6 +61,26 @@ public class KafkaProducerConfiguration {
     @Bean
     public KafkaTemplate<String, Greeting> greetingKafkaTemplate() {
         return new KafkaTemplate<>(greetingProducerFactory());
+    }
+
+    /**
+     * Writes dead-letter records. The value stays raw bytes, so a record that failed to deserialize is
+     * published exactly as it arrived.
+     */
+    @Bean
+    public ProducerFactory<String, byte[]> deadLetterProducerFactory() {
+        Map<String, Object> configProps = ImmutableMap.of(
+            BOOTSTRAP_SERVERS_CONFIG, _bootstrapAddress,
+            KEY_SERIALIZER_CLASS_CONFIG, StringSerializer.class,
+            VALUE_SERIALIZER_CLASS_CONFIG, ByteArraySerializer.class
+        );
+
+        return new DefaultKafkaProducerFactory<>(configProps);
+    }
+
+    @Bean
+    public KafkaTemplate<String, byte[]> deadLetterKafkaTemplate() {
+        return new KafkaTemplate<>(deadLetterProducerFactory());
     }
 
 }

@@ -13,6 +13,8 @@ import org.springframework.kafka.annotation.EnableKafka;
 import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory;
 import org.springframework.kafka.core.ConsumerFactory;
 import org.springframework.kafka.core.DefaultKafkaConsumerFactory;
+import org.springframework.kafka.listener.CommonErrorHandler;
+import org.springframework.kafka.support.serializer.ErrorHandlingDeserializer;
 import org.springframework.kafka.support.serializer.JsonDeserializer;
 
 /**
@@ -27,6 +29,12 @@ public class KafkaConsumerConfiguration {
 
     @Value("${kafka.bootstrapAddress}")
     private String _bootstrapAddress;
+
+    private final CommonErrorHandler _errorHandler;
+
+    public KafkaConsumerConfiguration(CommonErrorHandler kafkaErrorHandler) {
+        _errorHandler = kafkaErrorHandler;
+    }
 
     public ConsumerFactory<String, String> consumerFactory(String groupId) {
         // We can replace ImmutableMap.of by Map.of or Map.ofEntries by setting module language to Java 9
@@ -53,8 +61,12 @@ public class KafkaConsumerConfiguration {
 
         // Deserializer instances go to the factory constructor; the config map only accepts classes.
         // useHeadersIfPresent=false: always read Greeting, ignore the producer's type headers.
+        // ErrorHandlingDeserializer turns a malformed record into a DeserializationException that the error
+        // handler sends to the dead-letter topic with the original bytes, instead of failing the poll forever.
         return new DefaultKafkaConsumerFactory<>(
-                props, new StringDeserializer(), new JsonDeserializer<>(Greeting.class, false));
+                props,
+                new StringDeserializer(),
+                new ErrorHandlingDeserializer<>(new JsonDeserializer<>(Greeting.class, false)));
     }
 
     /**
@@ -62,59 +74,46 @@ public class KafkaConsumerConfiguration {
      */
     @Bean
     public ConcurrentKafkaListenerContainerFactory<String, String> kafkaListenerContainerFactory() {
-        ConcurrentKafkaListenerContainerFactory<String, String> factory =
-                new ConcurrentKafkaListenerContainerFactory<>();
-        factory.setConsumerFactory(consumerFactory("default"));
-        return factory;
+        return newFactory(consumerFactory("default"));
     }
 
     @Bean
     public ConcurrentKafkaListenerContainerFactory<String, String> fooKafkaListenerContainerFactory() {
-        ConcurrentKafkaListenerContainerFactory<String, String> factory =
-                new ConcurrentKafkaListenerContainerFactory<>();
-        factory.setConsumerFactory(consumerFactory("foo"));
-        return factory;
+        return newFactory(consumerFactory("foo"));
     }
 
     @Bean
     public ConcurrentKafkaListenerContainerFactory<String, String> barKafkaListenerContainerFactory() {
-        ConcurrentKafkaListenerContainerFactory<String, String> factory =
-                new ConcurrentKafkaListenerContainerFactory<>();
-        factory.setConsumerFactory(consumerFactory("bar"));
-        return factory;
+        return newFactory(consumerFactory("bar"));
     }
 
     @Bean
     public ConcurrentKafkaListenerContainerFactory<String, String> filterKafkaListenerContainerFactory() {
-        ConcurrentKafkaListenerContainerFactory<String, String> factory =
-                new ConcurrentKafkaListenerContainerFactory<>();
-        factory.setConsumerFactory(consumerFactory("filter"));
+        ConcurrentKafkaListenerContainerFactory<String, String> factory = newFactory(consumerFactory("filter"));
         factory.setRecordFilterStrategy(record -> record.value().contains("World"));
         return factory;
     }
 
     @Bean
     public ConcurrentKafkaListenerContainerFactory<String, String> headersKafkaListenerContainerFactory() {
-        ConcurrentKafkaListenerContainerFactory<String, String> factory =
-                new ConcurrentKafkaListenerContainerFactory<>();
-        factory.setConsumerFactory(consumerFactory("header"));
-        return factory;
+        return newFactory(consumerFactory("header"));
     }
 
     @Bean
     public ConcurrentKafkaListenerContainerFactory<String, String> partitionsKafkaListenerContainerFactory() {
-        ConcurrentKafkaListenerContainerFactory<String, String> factory =
-                new ConcurrentKafkaListenerContainerFactory<>();
-        factory.setConsumerFactory(consumerFactory("partitions"));
-        return factory;
+        return newFactory(consumerFactory("partitions"));
     }
 
     @Bean
     public ConcurrentKafkaListenerContainerFactory<String, Greeting> greetingKafkaListenerContainerFactory() {
-        ConcurrentKafkaListenerContainerFactory<String, Greeting> factory =
-                new ConcurrentKafkaListenerContainerFactory<>();
-        factory.setConsumerFactory(greetingConsumerFactory());
+        return newFactory(greetingConsumerFactory());
+    }
 
+    /** Every container factory gets the same error handler (retries, then dead-letter topic). */
+    private <K, V> ConcurrentKafkaListenerContainerFactory<K, V> newFactory(ConsumerFactory<K, V> consumerFactory) {
+        ConcurrentKafkaListenerContainerFactory<K, V> factory = new ConcurrentKafkaListenerContainerFactory<>();
+        factory.setConsumerFactory(consumerFactory);
+        factory.setCommonErrorHandler(_errorHandler);
         return factory;
     }
 }
