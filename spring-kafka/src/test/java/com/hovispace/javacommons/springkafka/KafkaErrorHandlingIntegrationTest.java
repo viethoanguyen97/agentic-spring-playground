@@ -45,7 +45,8 @@ public class KafkaErrorHandlingIntegrationTest extends AbstractKafkaIntegrationT
         _kafkaTemplate.send(TOPIC, payload).get(10, TimeUnit.SECONDS);
 
         await().atMost(Duration.ofSeconds(30))
-                .untilAsserted(() -> assertThat(_failingTestListener.succeeded()).contains(payload));
+                .untilAsserted(
+                        () -> assertThat(_failingTestListener.succeeded()).contains(payload));
         assertThat(_failingTestListener.attempts(payload)).isEqualTo(KafkaErrorHandlingConfiguration.MAX_ATTEMPTS);
 
         boolean noDeadLetter = DeadLetterTopicReader.noRecordWithin(
@@ -82,9 +83,11 @@ public class KafkaErrorHandlingIntegrationTest extends AbstractKafkaIntegrationT
     @Test
     public void test_that_every_listener_container_uses_the_error_handler() {
         assertThat(_registry.getListenerContainers()).isNotEmpty();
-        _registry.getListenerContainers().forEach(container -> assertThat(
-                        ((AbstractMessageListenerContainer<?, ?>) container).getCommonErrorHandler())
-                .isSameAs(_kafkaErrorHandler));
+        _registry
+                .getListenerContainers()
+                .forEach(container -> assertThat(
+                                ((AbstractMessageListenerContainer<?, ?>) container).getCommonErrorHandler())
+                        .isSameAs(_kafkaErrorHandler));
     }
 
     private static boolean isPayload(ConsumerRecord<String, byte[]> record, String payload) {

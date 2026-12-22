@@ -33,7 +33,10 @@ public class KafkaProducerUnitTest {
 
         CompletableFuture<SendResult<String, String>> future = producer.sendMessage("topic", "message");
 
-        assertThat(future).failsWithin(Duration.ofSeconds(1)).withThrowableThat().withMessageContaining("broker down");
+        assertThat(future)
+                .failsWithin(Duration.ofSeconds(1))
+                .withThrowableThat()
+                .withMessageContaining("broker down");
         assertThat(output).contains("Unable to send");
     }
 
@@ -57,7 +60,10 @@ public class KafkaProducerUnitTest {
 
         CompletableFuture<SendResult<String, String>> future = producer.sendMessageToPartition("topic", "message", 2);
 
-        assertThat(future).failsWithin(Duration.ofSeconds(1)).withThrowableThat().withMessageContaining("broker down");
+        assertThat(future)
+                .failsWithin(Duration.ofSeconds(1))
+                .withThrowableThat()
+                .withMessageContaining("broker down");
         assertThat(output).contains("Unable to send");
     }
 }

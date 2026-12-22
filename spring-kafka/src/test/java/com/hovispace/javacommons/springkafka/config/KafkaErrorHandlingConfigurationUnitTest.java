@@ -7,20 +7,20 @@ import static org.mockito.Mockito.when;
 
 import com.hovispace.javacommons.springkafka.entity.Greeting;
 import java.nio.charset.StandardCharsets;
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.producer.ProducerRecord;
 import org.apache.kafka.common.header.internals.RecordHeaders;
 import org.apache.kafka.common.record.TimestampType;
-import org.springframework.kafka.support.serializer.ErrorHandlingDeserializer;
-import org.springframework.kafka.support.serializer.JsonDeserializer;
-import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.listener.DeadLetterPublishingRecoverer;
-import org.springframework.kafka.support.serializer.DeserializationException;
 import org.springframework.kafka.support.SendResult;
+import org.springframework.kafka.support.serializer.DeserializationException;
+import org.springframework.kafka.support.serializer.ErrorHandlingDeserializer;
+import org.springframework.kafka.support.serializer.JsonDeserializer;
 
 /** Checks the wiring of the recoverer without a broker, including that the DLT name matches {@code DLT_SUFFIX}. */
 public class KafkaErrorHandlingConfigurationUnitTest {
@@ -63,7 +63,17 @@ public class KafkaErrorHandlingConfigurationUnitTest {
         Greeting value = deserializer.deserialize("greeting", headers, original);
         assertThat(value).isNull();
         ConsumerRecord<String, Greeting> record = new ConsumerRecord<>(
-                "greeting", 0, 0L, 0L, TimestampType.CREATE_TIME, 0, original.length, null, null, headers, Optional.empty());
+                "greeting",
+                0,
+                0L,
+                0L,
+                TimestampType.CREATE_TIME,
+                0,
+                original.length,
+                null,
+                null,
+                headers,
+                Optional.empty());
 
         recoverer.accept(record, new DeserializationException("bad json", original, false, new RuntimeException()));
 

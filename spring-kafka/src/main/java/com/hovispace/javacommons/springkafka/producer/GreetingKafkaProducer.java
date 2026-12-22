@@ -2,6 +2,9 @@ package com.hovispace.javacommons.springkafka.producer;
 
 import com.hovispace.javacommons.springkafka.config.KafkaHeaderNames;
 import com.hovispace.javacommons.springkafka.entity.Greeting;
+import java.nio.charset.StandardCharsets;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import org.apache.kafka.clients.producer.ProducerRecord;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -9,10 +12,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.support.SendResult;
 import org.springframework.stereotype.Component;
-
-import java.nio.charset.StandardCharsets;
-import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
 
 @Component
 public class GreetingKafkaProducer {
@@ -54,7 +53,10 @@ public class GreetingKafkaProducer {
             if (ex != null) {
                 LOGGER.error("Unable to send message {}", greeting.getName(), ex);
             } else {
-                LOGGER.info("Sent message {} with offset : {}", greeting.getName(), result.getRecordMetadata().offset());
+                LOGGER.info(
+                        "Sent message {} with offset : {}",
+                        greeting.getName(),
+                        result.getRecordMetadata().offset());
             }
         });
         return future;

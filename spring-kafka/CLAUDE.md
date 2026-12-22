@@ -52,7 +52,7 @@ Use unique payloads per test, since the context and topics are shared. Docker mu
 with Awaitility, never `Thread.sleep`.
 
 Test-only listeners (`FailingTestListener`) are beans of `KafkaTestConfiguration` (`@TestConfiguration`), never
-`@Component`, so the production scan does not find them. `KafkaProducerSendFailureIntegrationTest` needs no Docker.
+`@Component`, so the production scan does not find them.
 
 ## Pitfalls
 

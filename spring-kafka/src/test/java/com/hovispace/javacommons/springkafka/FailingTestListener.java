@@ -23,7 +23,8 @@ public class FailingTestListener {
             groupId = "error-handling-test",
             containerFactory = "kafkaListenerContainerFactory")
     public void listen(String payload) {
-        int attempt = _attempts.computeIfAbsent(payload, key -> new AtomicInteger()).incrementAndGet();
+        int attempt =
+                _attempts.computeIfAbsent(payload, key -> new AtomicInteger()).incrementAndGet();
 
         if (payload.startsWith("permanent-")) {
             throw new IllegalStateException("permanent failure " + payload);

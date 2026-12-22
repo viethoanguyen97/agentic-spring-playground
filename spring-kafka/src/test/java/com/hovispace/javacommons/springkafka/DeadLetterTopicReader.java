@@ -23,13 +23,16 @@ public final class DeadLetterTopicReader {
     public static List<ConsumerRecord<String, byte[]>> awaitRecords(
             String bootstrap, String topic, Predicate<ConsumerRecord<String, byte[]>> match) {
         Map<String, Object> props = Map.of(
-                ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, bootstrap,
-                ConsumerConfig.GROUP_ID_CONFIG, "dlt-reader-" + UUID.randomUUID(),
-                ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");
+                ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG,
+                bootstrap,
+                ConsumerConfig.GROUP_ID_CONFIG,
+                "dlt-reader-" + UUID.randomUUID(),
+                ConsumerConfig.AUTO_OFFSET_RESET_CONFIG,
+                "earliest");
 
-        try (Consumer<String, byte[]> consumer =
-                new DefaultKafkaConsumerFactory<>(props, new StringDeserializer(), new ByteArrayDeserializer())
-                        .createConsumer()) {
+        try (Consumer<String, byte[]> consumer = new DefaultKafkaConsumerFactory<>(
+                        props, new StringDeserializer(), new ByteArrayDeserializer())
+                .createConsumer()) {
             consumer.subscribe(List.of(topic));
             List<ConsumerRecord<String, byte[]>> matches = new ArrayList<>();
             await().atMost(Duration.ofSeconds(30)).until(() -> {
@@ -48,13 +51,16 @@ public final class DeadLetterTopicReader {
     public static boolean noRecordWithin(
             String bootstrap, String topic, Duration duration, Predicate<ConsumerRecord<String, byte[]>> match) {
         Map<String, Object> props = Map.of(
-                ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, bootstrap,
-                ConsumerConfig.GROUP_ID_CONFIG, "dlt-reader-" + UUID.randomUUID(),
-                ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");
+                ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG,
+                bootstrap,
+                ConsumerConfig.GROUP_ID_CONFIG,
+                "dlt-reader-" + UUID.randomUUID(),
+                ConsumerConfig.AUTO_OFFSET_RESET_CONFIG,
+                "earliest");
 
-        try (Consumer<String, byte[]> consumer =
-                new DefaultKafkaConsumerFactory<>(props, new StringDeserializer(), new ByteArrayDeserializer())
-                        .createConsumer()) {
+        try (Consumer<String, byte[]> consumer = new DefaultKafkaConsumerFactory<>(
+                        props, new StringDeserializer(), new ByteArrayDeserializer())
+                .createConsumer()) {
             consumer.subscribe(List.of(topic));
             long deadline = System.nanoTime() + duration.toNanos();
             do {

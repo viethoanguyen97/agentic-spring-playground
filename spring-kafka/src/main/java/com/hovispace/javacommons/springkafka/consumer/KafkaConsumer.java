@@ -1,5 +1,7 @@
 package com.hovispace.javacommons.springkafka.consumer;
 
+import static org.springframework.kafka.support.KafkaHeaders.RECEIVED_PARTITION;
+
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import org.slf4j.Logger;
@@ -10,8 +12,6 @@ import org.springframework.kafka.annotation.TopicPartition;
 import org.springframework.messaging.handler.annotation.Header;
 import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.stereotype.Component;
-
-import static org.springframework.kafka.support.KafkaHeaders.RECEIVED_PARTITION;
 
 @Component
 public class KafkaConsumer {
@@ -26,7 +26,8 @@ public class KafkaConsumer {
     private final List<ReceivedMessage> _partitionedMessages = new CopyOnWriteArrayList<>();
     private final List<ReceivedMessage> _filteredMessages = new CopyOnWriteArrayList<>();
 
-    // Multiple listeners can be implemented for a topic, each with a different group Id. Furthermore, one consumer can listen for messages from various topics:
+    // Multiple listeners can be implemented for a topic, each with a different group Id. Furthermore, one consumer can
+    // listen for messages from various topics:
     // @KafkaListener(topics = "topic1, topic2", groupId = "foo")
     @KafkaListener(topics = "grapes", groupId = "foo")
     public void listen(String message) {
@@ -41,13 +42,20 @@ public class KafkaConsumer {
     }
 
     // Consuming messages from a specific partition
-    // Since the initialOffset has been sent to 0 in this listener, all the previously consumed messages from partitions 0 and three will be re-consumed every time this listener is initialized.
-    // If setting the offset is not required, we can use the partitions property of @TopicPartition annotation to set only the partitions without the offset:
+    // Since the initialOffset has been sent to 0 in this listener, all the previously consumed messages from partitions
+    // 0 and three will be re-consumed every time this listener is initialized.
+    // If setting the offset is not required, we can use the partitions property of @TopicPartition annotation to set
+    // only the partitions without the offset:
     // @KafkaListener(topicPartitions = @TopicPartition(topic = "topicName", partitions = { "0", "1" }))
-    @KafkaListener(topicPartitions = @TopicPartition(topic = "partitioned", partitionOffsets = {
-        @PartitionOffset(partition = "0", initialOffset = "0"),
-        @PartitionOffset(partition = "3", initialOffset = "0")
-    }), containerFactory = "partitionsKafkaListenerContainerFactory")
+    @KafkaListener(
+            topicPartitions =
+                    @TopicPartition(
+                            topic = "partitioned",
+                            partitionOffsets = {
+                                @PartitionOffset(partition = "0", initialOffset = "0"),
+                                @PartitionOffset(partition = "3", initialOffset = "0")
+                            }),
+            containerFactory = "partitionsKafkaListenerContainerFactory")
     public void listenToPartition(@Payload String message, @Header(RECEIVED_PARTITION) int partition) {
         LOGGER.info("Received message: {}, from partition: {} ", message, partition);
         _partitionedMessages.add(new ReceivedMessage(message, partition));

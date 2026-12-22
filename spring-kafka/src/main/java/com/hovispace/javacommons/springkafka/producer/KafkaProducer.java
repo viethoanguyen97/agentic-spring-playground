@@ -1,14 +1,13 @@
 package com.hovispace.javacommons.springkafka.producer;
 
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Supplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.support.SendResult;
 import org.springframework.stereotype.Component;
-
-import java.util.concurrent.CompletableFuture;
-import java.util.function.Supplier;
 
 @Component
 public class KafkaProducer {
@@ -36,7 +35,8 @@ public class KafkaProducer {
     }
 
     // Logs through whenComplete but returns the original future, so a failed send reaches the caller.
-    // The template can also throw while it waits for metadata (the broker is unreachable): that becomes a failed future too.
+    // The template can also throw while it waits for metadata (the broker is unreachable): that becomes a failed future
+    // too.
     private static CompletableFuture<SendResult<String, String>> logOutcome(
             Supplier<CompletableFuture<SendResult<String, String>>> send, String message) {
         CompletableFuture<SendResult<String, String>> future;
@@ -49,10 +49,12 @@ public class KafkaProducer {
             if (ex != null) {
                 LOGGER.error("Unable to send message {}", message, ex);
             } else {
-                LOGGER.info("Sent message {} with offset : {}", message, result.getRecordMetadata().offset());
+                LOGGER.info(
+                        "Sent message {} with offset : {}",
+                        message,
+                        result.getRecordMetadata().offset());
             }
         });
         return future;
     }
-
 }

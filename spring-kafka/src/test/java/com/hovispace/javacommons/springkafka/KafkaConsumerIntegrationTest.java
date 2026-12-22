@@ -33,7 +33,8 @@ public class KafkaConsumerIntegrationTest extends AbstractKafkaIntegrationTest {
                     .get(10, TimeUnit.SECONDS);
         }
 
-        await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> assertThat(partitionsOf(payload)).contains(0, 3));
+        await().atMost(Duration.ofSeconds(30))
+                .untilAsserted(() -> assertThat(partitionsOf(payload)).contains(0, 3));
         // Partitions 0 and 3 are the only ones the listener is assigned, so nothing else can arrive later.
         assertThat(partitionsOf(payload)).containsExactlyInAnyOrder(0, 3);
     }
@@ -62,8 +63,8 @@ public class KafkaConsumerIntegrationTest extends AbstractKafkaIntegrationTest {
         _kafkaProducer.sendMessage("headers", payload).get(10, TimeUnit.SECONDS);
 
         await().atMost(Duration.ofSeconds(30))
-                .untilAsserted(() ->
-                        assertThat(_kafkaConsumer.getHeaderMessages()).contains(new ReceivedMessage(payload, 0)));
+                .untilAsserted(
+                        () -> assertThat(_kafkaConsumer.getHeaderMessages()).contains(new ReceivedMessage(payload, 0)));
     }
 
     private Set<Integer> partitionsOf(String payload) {

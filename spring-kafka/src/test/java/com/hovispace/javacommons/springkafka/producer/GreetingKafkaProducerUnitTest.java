@@ -59,10 +59,14 @@ public class GreetingKafkaProducerUnitTest {
         CompletableFuture<SendResult<String, Greeting>> future =
                 producer.sendMessage("greeting", new Greeting("Hello", "Grapes"));
 
-        assertThat(future).failsWithin(Duration.ofSeconds(1)).withThrowableThat().withMessageContaining("broker down");
+        assertThat(future)
+                .failsWithin(Duration.ofSeconds(1))
+                .withThrowableThat()
+                .withMessageContaining("broker down");
     }
 
     private static String messageId(ProducerRecord<String, Greeting> record) {
-        return new String(record.headers().lastHeader(KafkaHeaderNames.MESSAGE_ID).value(), StandardCharsets.UTF_8);
+        return new String(
+                record.headers().lastHeader(KafkaHeaderNames.MESSAGE_ID).value(), StandardCharsets.UTF_8);
     }
 }

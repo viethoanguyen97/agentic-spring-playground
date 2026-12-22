@@ -1,14 +1,14 @@
 package com.hovispace.javacommons.springkafka.config;
 
+import static java.util.Collections.singletonMap;
+import static org.apache.kafka.clients.admin.AdminClientConfig.BOOTSTRAP_SERVERS_CONFIG;
+
 import org.apache.kafka.clients.admin.NewTopic;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.kafka.config.TopicBuilder;
 import org.springframework.kafka.core.KafkaAdmin;
-
-import static java.util.Collections.singletonMap;
-import static org.apache.kafka.clients.admin.AdminClientConfig.BOOTSTRAP_SERVERS_CONFIG;
 
 /**
  * Previously we used to run command line tools to create topics in Kafka such as:
@@ -20,7 +20,6 @@ import static org.apache.kafka.clients.admin.AdminClientConfig.BOOTSTRAP_SERVERS
  *
  * We need to add the KafkaAdmin Spring bean, which will automatically add topics for all beans of type NewTopic:
  */
-
 @Configuration
 public class KafkaTopicConfiguration {
 
