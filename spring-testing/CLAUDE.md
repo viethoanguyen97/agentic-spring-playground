@@ -13,7 +13,7 @@ The read endpoint `GET /api/employees/{id}` returns 200 or an empty 404 (`Respon
 
 Pitfall: JPA entities need a protected no-arg constructor; slice tests that read back from the same persistence context will not show it if one is missing.
 
-Pitfall: this module is not compiled with `-parameters`, so name path variables and request parameters explicitly, e.g. `@PathVariable("id")`. The unnamed form fails at request time with "Name for argument of type ... not specified".
+Pitfall: the root build compiles with `-parameters`, so unnamed `@PathVariable`/`@RequestParam`/`@Argument` bind by parameter name. A module that overrides the compiler configuration must keep `<parameters>true</parameters>`, or they fail at request time with "Name for argument of type ... not specified".
 
 When adding a testing pattern, add it here as an example, named `*UnitTest` or `*IntegrationTest`.
 See the root `CLAUDE.md` for where the Spring Boot 4 test annotations live now.
