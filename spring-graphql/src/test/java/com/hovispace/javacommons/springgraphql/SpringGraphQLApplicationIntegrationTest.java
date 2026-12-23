@@ -103,7 +103,7 @@ class SpringGraphQLApplicationIntegrationTest {
                 .hasSize(3)
                 .get();
 
-        assertThat(posts).allSatisfy(post -> {
+        assertThat(posts).isNotEmpty().allSatisfy(post -> {
             @SuppressWarnings("unchecked")
             Map<String, Object> author = (Map<String, Object>) post.get("author");
             assertThat(author).isNotNull();

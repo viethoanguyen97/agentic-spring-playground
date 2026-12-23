@@ -43,6 +43,6 @@ public class KafkaErrorHandlingConfiguration {
     @Bean
     public DefaultErrorHandler kafkaErrorHandler(DeadLetterPublishingRecoverer recoverer) {
         // FixedBackOff counts retries: 2 retries after the first delivery are 3 attempts in total.
-        return new DefaultErrorHandler(recoverer, new FixedBackOff(RETRY_INTERVAL_MS, MAX_ATTEMPTS - 1));
+        return new DefaultErrorHandler(recoverer, new FixedBackOff(RETRY_INTERVAL_MS, MAX_ATTEMPTS - 1L));
     }
 }
