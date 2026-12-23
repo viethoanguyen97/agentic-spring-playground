@@ -18,6 +18,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.hovispace.javacommons.springtesting.dto.UpdateEmployeeRequest;
 import com.hovispace.javacommons.springtesting.entity.Employee;
 import com.hovispace.javacommons.springtesting.repository.EmployeeRepository;
+import com.hovispace.javacommons.springtesting.security.MockTokenConfiguration;
 import com.hovispace.javacommons.springtesting.service.EmployeeService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -25,6 +26,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.ApplicationContext;
+import org.springframework.context.annotation.Import;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -38,6 +40,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  */
 @SpringBootTest
 @AutoConfigureMockMvc
+@Import(MockTokenConfiguration.class)
 public class EmployeeControllerIntegrationTest {
 
     @Autowired

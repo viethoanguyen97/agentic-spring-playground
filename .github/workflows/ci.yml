@@ -252,8 +252,10 @@ jobs:
         # The settings file is written here and not read from the checkout, so a PR cannot redirect the token.
         run: |
           jar="$RUNNER_TEMP/sonar-scanner-cli.jar"
-          curl -sSf --retry 5 -o "$jar" \
-            "https://repo1.maven.org/maven2/org/sonarsource/scanner/cli/sonar-scanner-cli/$SCANNER_VERSION/sonar-scanner-cli-$SCANNER_VERSION.jar"
+          path="org/sonarsource/scanner/cli/sonar-scanner-cli/$SCANNER_VERSION/sonar-scanner-cli-$SCANNER_VERSION.jar"
+          # Maven Central rate-limits CI runners (429), so fall back to Google's mirror of it. The checksum covers both.
+          curl -sSf --retry 3 -o "$jar" "https://repo1.maven.org/maven2/$path" ||
+            curl -sSf --retry 5 -o "$jar" "https://maven-central.storage-download.googleapis.com/maven2/$path"
           echo "$SCANNER_SHA256  $jar" | sha256sum --check --quiet
           list() { find . -path "./*/$1" -prune -print | sed 's|^\./||' | sort | paste -sd, -; }
           cat > "$RUNNER_TEMP/sonar.properties" <<EOF

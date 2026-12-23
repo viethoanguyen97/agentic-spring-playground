@@ -30,7 +30,7 @@ Controllers take and return DTO records from the `dto` package, never the `Emplo
 - **Transactions:** `@Transactional(readOnly = true)` on reads and `@Transactional` on writes, on the service.
   `spring.jpa.open-in-view=false`, so lazy loading outside the service does not work.
 
-Runs with `java -jar target/spring-testing-1.0-exec.jar`. It depends on `spring-boot-starter-webmvc` and
+Runs with `JWT_ISSUER_URI=<issuer> java -jar target/spring-testing-1.0-exec.jar`. It depends on `spring-boot-starter-webmvc` and
 `spring-boot-starter-data-jpa` (H2 at runtime): the test-scoped `*-test` slice artifacts hid the missing runtime
 auto-configuration, so the tests passed while the jar could not start.
 
@@ -44,10 +44,38 @@ Pitfall: the new version only shows in the response if the change is flushed (`s
 
 Pitfall: `@Valid` is silently ignored without `spring-boot-starter-validation` (no Hibernate Validator on the classpath).
 
+## Security (ADR 0007)
+
+OAuth2 resource server: accepts JWTs, has no login and no users. Rules are in `SecurityConfiguration`.
+
+| Request | Needs |
+|---|---|
+| `/actuator/health/**` | nothing (probes) |
+| `/.well-known/oauth-protected-resource` | nothing (RFC 9728 metadata, published by Spring Security itself) |
+| other exposed actuator endpoints | role `MONITORING` |
+| `GET`, `HEAD` on employees | role `EMPLOYEE_READER` |
+| `POST`, `PUT`, `DELETE` on employees | role `EMPLOYEE_WRITER` (does not include reading) |
+| anything else | refused, also with a valid token: **a new endpoint needs its own line** |
+
+- **Configuration:** `JWT_ISSUER_URI` is required (no default, so the application does not start without it);
+  `JWT_AUDIENCE` defaults to `employee-api`. The issuer is contacted on the first token, not at startup.
+- **Roles** come from the token claim `roles` (a list of names without `ROLE_`).
+- **CSRF** protection is on, but requests with a bearer token are exempt. A write without one fails there first and gets
+  401. Do not disable it: CodeQL and SonarCloud then turn red.
+- **Errors:** 401 and 403 are problem details too, but come from `ProblemDetailSecurityErrorHandler`: they happen in the
+  filter chain, where `RestExceptionHandler` does not see them. An unknown path is 401/403, not 404.
+- **Tests:** `EmployeeApiSecurityIntegrationTest` sends real signed tokens; `TestIdentityProvider` serves the public key
+  from inside the test JVM and creates the key on each run. Never commit a key. Other tests
+  import `MockTokenConfiguration` (a mock JWT with all roles on every request); `@WithMockUser` has no bearer token, so
+  it works for reads only. A `@WebMvcTest` must `@Import(SecurityConfiguration.class)`, or it runs with Boot's default rules.
+- `src/test/resources/config/application.properties` is read in addition to the main file; the same file without `config/`
+  would replace it.
+- The `ERROR` dispatch is permitted on purpose: otherwise a 500 would turn into a 401.
+
 ## Observability (ADR 0006)
 
 - **Actuator:** only `health` is exposed over HTTP (Boot default; `management.endpoints.web.exposure.include` is not set).
-  Add e.g. `health,prometheus` to scrape metrics. No Spring Security here, so do not expose more on a real network.
+  Add e.g. `health,prometheus` to scrape metrics. Everything except `health` needs the role `MONITORING`.
 - **Probes:** `/actuator/health/liveness` (no database) and `/actuator/health/readiness` (`readinessState,db`).
   `management.endpoint.health.probes.enabled=true` is required: outside Kubernetes Boot does not create the groups.
 - **Business metric:** counter `employees.registered` in `EmployeeServiceImpl` (Prometheus `employees_registered_total`;
