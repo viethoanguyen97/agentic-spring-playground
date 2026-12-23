@@ -3,6 +3,7 @@ package com.hovispace.javacommons.springtesting.security;
 import static com.hovispace.javacommons.springtesting.config.SecurityConfiguration.EMPLOYEE_READER;
 import static com.hovispace.javacommons.springtesting.config.SecurityConfiguration.EMPLOYEE_WRITER;
 import static com.hovispace.javacommons.springtesting.config.SecurityConfiguration.MONITORING;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
 import static org.springframework.http.MediaType.APPLICATION_PROBLEM_JSON;
@@ -17,6 +18,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.hovispace.javacommons.springtesting.repository.EmployeeRepository;
+import jakarta.servlet.http.Cookie;
 import java.time.Instant;
 import java.util.Date;
 import java.util.List;
@@ -77,6 +79,21 @@ public class EmployeeApiSecurityIntegrationTest {
                     .andExpect(jsonPath("$.detail").value("A valid bearer token is required."))
                     .andExpect(jsonPath("$.properties").doesNotExist());
         }
+    }
+
+    /** What a forged request from another site can carry: cookies, never a bearer token. */
+    @Test
+    public void test_that_cookies_do_not_authenticate_a_write_and_no_session_is_opened() throws Exception {
+        String token = IDENTITY_PROVIDER.token(EMPLOYEE_WRITER);
+        _mockMvc.perform(create().cookie(new Cookie("access_token", token), new Cookie("JSESSIONID", "abc")))
+                .andExpect(status().isUnauthorized())
+                .andExpect(result ->
+                        assertThat(result.getRequest().getSession(false)).isNull());
+
+        // Even a matching CSRF token does not replace the bearer token
+        _mockMvc.perform(create().cookie(new Cookie("XSRF-TOKEN", "abc")).header("X-XSRF-TOKEN", "abc"))
+                .andExpect(status().isUnauthorized());
+        assertThat(_employeeRepository.count()).isZero();
     }
 
     @Test

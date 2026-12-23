@@ -21,6 +21,7 @@ import com.hovispace.javacommons.springtesting.dto.CreateEmployeeRequest;
 import com.hovispace.javacommons.springtesting.dto.EmployeeResponse;
 import com.hovispace.javacommons.springtesting.dto.UpdateEmployeeRequest;
 import com.hovispace.javacommons.springtesting.entity.Employee;
+import com.hovispace.javacommons.springtesting.security.MockTokenConfiguration;
 import com.hovispace.javacommons.springtesting.service.EmployeeNotFoundException;
 import com.hovispace.javacommons.springtesting.service.EmployeeService;
 import com.hovispace.javacommons.springtesting.service.EmployeeVersionConflictException;
@@ -35,14 +36,12 @@ import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
-import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 /** Web slice test: controller and {@code RestExceptionHandler} only, the service is a mock. */
 @WebMvcTest(EmployeeController.class)
-@Import(SecurityConfiguration.class)
-@WithMockUser(roles = {SecurityConfiguration.EMPLOYEE_READER, SecurityConfiguration.EMPLOYEE_WRITER})
+@Import({SecurityConfiguration.class, MockTokenConfiguration.class})
 public class EmployeeControllerUnitTest {
 
     @Autowired

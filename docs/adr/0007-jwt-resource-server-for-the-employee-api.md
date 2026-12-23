@@ -21,8 +21,10 @@ be committed.
 - Closed by default: `SecurityConfiguration` lists what is allowed and ends with `denyAll()`.
   The one public path outside that list is `/.well-known/oauth-protected-resource`: Spring Security answers it with
   RFC 9728 metadata (how to authenticate, no secrets), and the 401 header points to it.
-- No session and no CSRF tokens: the only credential is the `Authorization` header, which browsers do not add by
-  themselves.
+- No session: the only credential is the `Authorization` header, which browsers do not add by themselves. CSRF
+  protection stays on anyway. Requests with a bearer token are exempt, so clients do not notice it, and it is already
+  there if somebody adds a cookie login. A write without a bearer token fails that check first; it is answered with
+  401 like any other request without a token.
 - 401 and 403 have the same problem-details body as the other errors of the API.
 - Tests send real tokens, signed with a key made at run time and served by a small provider inside the test JVM
   (JDK `HttpServer`, Nimbus JOSE from Spring Security).
@@ -34,6 +36,8 @@ be committed.
 - Only mocked tokens in tests: fast, but skips issuer, audience and signature checks, which are the risky part.
 - Keycloak in Testcontainers: closer to production, but slow, needs Docker, and tests Keycloak more than this code.
 - A shared secret (HMAC): every service that can check a token could also create one.
+- CSRF protection off: safe while no cookie authenticates anybody, but easy to forget when that changes, and static
+  analysis (CodeQL, SonarCloud) reports it.
 
 ## Consequences
 - Running the application needs an issuer URL. It starts and answers health probes while the issuer is unreachable;

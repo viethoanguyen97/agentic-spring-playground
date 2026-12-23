@@ -7,24 +7,19 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.hovispace.javacommons.springtesting.config.SecurityConfiguration;
+import com.hovispace.javacommons.springtesting.security.MockTokenConfiguration;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.micrometer.metrics.test.autoconfigure.AutoConfigureMetrics;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
 
 @SpringBootTest(properties = "management.endpoints.web.exposure.include=health,prometheus")
 @AutoConfigureMockMvc
 @AutoConfigureMetrics
-@WithMockUser(
-        roles = {
-            SecurityConfiguration.EMPLOYEE_READER,
-            SecurityConfiguration.EMPLOYEE_WRITER,
-            SecurityConfiguration.MONITORING
-        })
+@Import(MockTokenConfiguration.class)
 public class PrometheusEndpointIntegrationTest {
 
     @Autowired

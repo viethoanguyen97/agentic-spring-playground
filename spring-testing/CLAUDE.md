@@ -60,11 +60,14 @@ OAuth2 resource server: accepts JWTs, has no login and no users. Rules are in `S
 - **Configuration:** `JWT_ISSUER_URI` is required (no default, so the application does not start without it);
   `JWT_AUDIENCE` defaults to `employee-api`. The issuer is contacted on the first token, not at startup.
 - **Roles** come from the token claim `roles` (a list of names without `ROLE_`).
+- **CSRF** protection is on, but requests with a bearer token are exempt. A write without one fails there first and gets
+  401. Do not disable it: CodeQL and SonarCloud then turn red.
 - **Errors:** 401 and 403 are problem details too, but come from `ProblemDetailSecurityErrorHandler`: they happen in the
   filter chain, where `RestExceptionHandler` does not see them. An unknown path is 401/403, not 404.
 - **Tests:** `EmployeeApiSecurityIntegrationTest` sends real signed tokens; `TestIdentityProvider` serves the public key
-  from inside the test JVM and creates the key on each run. Never commit a key. Other tests use `@WithMockUser`, which
-  skips the decoder. A `@WebMvcTest` must `@Import(SecurityConfiguration.class)`, or it runs with Boot's default rules.
+  from inside the test JVM and creates the key on each run. Never commit a key. Other tests
+  import `MockTokenConfiguration` (a mock JWT with all roles on every request); `@WithMockUser` has no bearer token, so
+  it works for reads only. A `@WebMvcTest` must `@Import(SecurityConfiguration.class)`, or it runs with Boot's default rules.
 - `src/test/resources/config/application.properties` is read in addition to the main file; the same file without `config/`
   would replace it.
 - The `ERROR` dispatch is permitted on purpose: otherwise a 500 would turn into a 401.
