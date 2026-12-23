@@ -11,3 +11,4 @@ How and why the repository is built the way it is. For how the agent workflow wo
 | [0004](0004-agents-hold-no-credential-that-can-write.md) | Agents hold no credential that can write | Accepted |
 | [0005](0005-flyway-migrations-and-postgresql-tests-in-spring-data.md) | Version the spring-data schema with Flyway and test it on PostgreSQL | Accepted |
 | [0006](0006-observability-with-actuator-micrometer-and-opentelemetry.md) | Add observability with Actuator, Micrometer and OpenTelemetry | Accepted |
+| [0007](0007-jwt-resource-server-for-the-employee-api.md) | Protect the Employee API as a JWT resource server | Accepted |

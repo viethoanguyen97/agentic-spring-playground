@@ -16,6 +16,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+import com.hovispace.javacommons.springtesting.config.SecurityConfiguration;
 import com.hovispace.javacommons.springtesting.dto.CreateEmployeeRequest;
 import com.hovispace.javacommons.springtesting.dto.EmployeeResponse;
 import com.hovispace.javacommons.springtesting.dto.UpdateEmployeeRequest;
@@ -30,14 +31,18 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 /** Web slice test: controller and {@code RestExceptionHandler} only, the service is a mock. */
 @WebMvcTest(EmployeeController.class)
+@Import(SecurityConfiguration.class)
+@WithMockUser(roles = {SecurityConfiguration.EMPLOYEE_READER, SecurityConfiguration.EMPLOYEE_WRITER})
 public class EmployeeControllerUnitTest {
 
     @Autowired

@@ -15,6 +15,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.hovispace.javacommons.springtesting.config.SecurityConfiguration;
 import com.hovispace.javacommons.springtesting.dto.UpdateEmployeeRequest;
 import com.hovispace.javacommons.springtesting.entity.Employee;
 import com.hovispace.javacommons.springtesting.repository.EmployeeRepository;
@@ -26,6 +27,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.ApplicationContext;
 import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
@@ -38,6 +40,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  */
 @SpringBootTest
 @AutoConfigureMockMvc
+@WithMockUser(roles = {SecurityConfiguration.EMPLOYEE_READER, SecurityConfiguration.EMPLOYEE_WRITER})
 public class EmployeeControllerIntegrationTest {
 
     @Autowired

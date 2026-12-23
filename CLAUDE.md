@@ -24,8 +24,8 @@ with module-specific notes and pitfalls; read it before changing that module.
 | `spring-batch` | `com.hovispace.javacommons.springbatch` | `spring-boot-starter-batch-jdbc`, Spring Batch 6.x, JPA, H2 | no |
 | `spring-data` | `com.hovispace.javacommons.springdata` | `spring-boot-starter-data-jpa`, `spring-boot-starter-flyway`, PostgreSQL (Testcontainers) | yes |
 | `spring-graphql` | `com.hovispace.javacommons.springgraphql` | `spring-boot-starter-graphql` | no |
-| `spring-kafka` | `com.hovispace.javacommons.springkafka` | Spring Kafka 4.x | yes |
-| `spring-testing` | `com.hovispace.javacommons.springtesting` | Spring Boot Test, JPA, H2 | no |
+| `spring-kafka` | `com.hovispace.javacommons.springkafka` | Spring Kafka 4.x, OpenTelemetry | yes |
+| `spring-testing` | `com.hovispace.javacommons.springtesting` | Spring Boot Test, JPA, H2, Actuator, OpenTelemetry, Spring Security (JWT resource server) | no |
 | `architecture-tests` | `com.hovispace.javacommons.architecture` | ArchUnit 1.5.1: the conventions below as tests | no |
 
 `architecture-tests` depends on every module with production code. **A new module with production
