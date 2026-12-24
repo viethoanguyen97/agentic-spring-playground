@@ -30,6 +30,10 @@ Controllers take and return DTO records from the `dto` package, never the `Emplo
 - **Transactions:** `@Transactional(readOnly = true)` on reads and `@Transactional` on writes, on the service.
   `spring.jpa.open-in-view=false`, so lazy loading outside the service does not work.
 
+`ContainerImageIntegrationTest` builds the image from the root `Dockerfile`, starts it and checks health, 401 and the
+user id. It is the only test here that needs Docker. It needs the runnable jar, so this module's `pom.xml` builds both jars
+in `process-classes`, before the tests; do not move them back to `package`.
+
 Runs with `JWT_ISSUER_URI=<issuer> java -jar target/spring-testing-1.0-exec.jar`. It depends on `spring-boot-starter-webmvc` and
 `spring-boot-starter-data-jpa` (H2 at runtime): the test-scoped `*-test` slice artifacts hid the missing runtime
 auto-configuration, so the tests passed while the jar could not start.

@@ -1,0 +1,134 @@
+# The whole playground on one machine: infrastructure plus every application, each from its own image.
+#
+#   mvn clean package -DskipTests && docker compose up --build
+#
+# Images are the same everywhere; only the environment variables below are local. For local use only: nothing here
+# has a password, so ports are open on this machine alone.
+# Integration tests do not use this file: they start their own containers with Testcontainers.
+name: agentic-spring-playground
+
+# Elasticsearch and Kibana
+include:
+  - elasticsearch/docker-compose.yml
+
+services:
+  # Same version as AbstractKafkaIntegrationTest. Containers use kafka:19092, programs on this machine localhost:9092.
+  kafka:
+    image: apache/kafka:4.0.0
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: INTERNAL://:19092,HOST://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:19092,HOST://localhost:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,HOST:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+    ports:
+      - "127.0.0.1:9092:9092"
+    healthcheck:
+      test: ["CMD", "/opt/kafka/bin/kafka-broker-api-versions.sh", "--bootstrap-server", "localhost:9092"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+
+  # Same version as PostgresTestContainer
+  postgres:
+    image: postgres:18.1-alpine
+    environment:
+      POSTGRES_USER: spring_data
+      # No password: reachable only from this machine and these containers
+      POSTGRES_HOST_AUTH_METHOD: trust
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      # Over TCP: during the first start the server already listens on its socket, but not yet for clients
+      test: ["CMD", "pg_isready", "-h", "localhost", "-U", "spring_data"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  # Employee REST API. Without a real issuer it starts and is healthy, but no token is accepted.
+  spring-testing:
+    image: agentic-spring-playground/spring-testing
+    build:
+      context: .
+      args:
+        MODULE: spring-testing
+    environment:
+      JWT_ISSUER_URI: ${JWT_ISSUER_URI:-http://localhost/no-issuer-configured}
+    ports:
+      - "127.0.0.1:8080:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:8080/actuator/health/readiness"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  # No Actuator in this module, so the check is the smallest real query
+  spring-graphql:
+    image: agentic-spring-playground/spring-graphql
+    build:
+      context: .
+      args:
+        MODULE: spring-graphql
+    ports:
+      - "127.0.0.1:9001:9001"
+    healthcheck:
+      test:
+        - CMD
+        - wget
+        - -q
+        - -O
+        - /dev/null
+        - --header=Content-Type:application/json
+        - --post-data={"query":"{__typename}"}
+        - http://localhost:9001/graphql
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  # The next three do their work once and exit, so they have an exit code (0 is good) and no health check.
+
+  # Sends the demo messages
+  spring-kafka:
+    image: agentic-spring-playground/spring-kafka
+    build:
+      context: .
+      args:
+        MODULE: spring-kafka
+    environment:
+      KAFKA_BOOTSTRAPADDRESS: kafka:19092
+    depends_on:
+      kafka:
+        condition: service_healthy
+
+  # Migrates the schema and validates it
+  spring-data:
+    image: agentic-spring-playground/spring-data
+    build:
+      context: .
+      args:
+        MODULE: spring-data
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/spring_data
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # Runs the salary job on its own in-memory database
+  spring-batch:
+    image: agentic-spring-playground/spring-batch
+    build:
+      context: .
+      args:
+        MODULE: spring-batch
+
+volumes:
+  postgres-data:

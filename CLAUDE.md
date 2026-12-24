@@ -25,7 +25,7 @@ with module-specific notes and pitfalls; read it before changing that module.
 | `spring-data` | `com.hovispace.javacommons.springdata` | `spring-boot-starter-data-jpa`, `spring-boot-starter-flyway`, PostgreSQL (Testcontainers) | yes |
 | `spring-graphql` | `com.hovispace.javacommons.springgraphql` | `spring-boot-starter-graphql` | no |
 | `spring-kafka` | `com.hovispace.javacommons.springkafka` | Spring Kafka 4.x, OpenTelemetry | yes |
-| `spring-testing` | `com.hovispace.javacommons.springtesting` | Spring Boot Test, JPA, H2, Actuator, OpenTelemetry, Spring Security (JWT resource server) | no |
+| `spring-testing` | `com.hovispace.javacommons.springtesting` | Spring Boot Test, JPA, H2, Actuator, OpenTelemetry, Spring Security (JWT resource server) | yes (image smoke test) |
 | `architecture-tests` | `com.hovispace.javacommons.architecture` | ArchUnit 1.5.1: the conventions below as tests | no |
 
 `architecture-tests` depends on every module with production code. **A new module with production
@@ -52,6 +52,10 @@ runnable `<module>/target/<module>-1.0-exec.jar` (`java -jar ...`). The plain ja
 `spring-boot-*-test`, Testcontainers) must have `test` scope: the `enforce-test-scope` rule of `maven-enforcer-plugin`
 fails the build at `validate` otherwise, transitive dependencies included. If a production dependency drags one in,
 add an `<exclusion>` to it.
+
+Container images: the root `Dockerfile` (build argument `MODULE`) packs the `-exec.jar` of an application module, and
+`mvn clean package -DskipTests && docker compose up --build` starts everything (README, "Run it"). Compose is for running by hand,
+never for tests. `ContainerImageIntegrationTest` in `spring-testing` builds and starts an image.
 
 **Definition of done** for a code change: it compiles, `spotless:check` passes, unit tests and
 architecture rules pass, and the integration tests of touched modules pass (CI runs them if Docker
@@ -156,6 +160,7 @@ Secrets: `SONAR_TOKEN` (SonarCloud organization `viethoanguyen97`, project `viet
 2. Register it in the root `pom.xml` `<modules>` (before `architecture-tests`).
 3. If it has production code, add it as a dependency of `architecture-tests/pom.xml`.
 4. An application module (with a `@SpringBootApplication`) declares `spring-boot-maven-plugin` in its `<build><plugins>`
-   (no version, no configuration: the root `pluginManagement` binds `repackage` with classifier `exec`).
+   (no version, no configuration: the root `pluginManagement` binds `repackage` with classifier `exec`),
+   and gets a service in the root `docker-compose.yml`.
 5. Package `com.hovispace.javacommons.<modulename>`; tests named `*UnitTest` / `*IntegrationTest`.
 6. Add `<module>/CLAUDE.md` with what is specific to it, and a row to the table above.
