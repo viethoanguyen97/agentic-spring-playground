@@ -121,3 +121,21 @@ updates:
         update-types:
           - "patch"
           - "minor"
+
+  # ---------- Docker: weekly (base image of the root Dockerfile; Compose images follow the tests instead) ----------
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+    commit-message:
+      prefix: "deps"
+    ignore:
+      # The Java version is a decision for the whole build, not an image update
+      - dependency-name: "*"
+        update-types: [ "version-update:semver-major" ]
