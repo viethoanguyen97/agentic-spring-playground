@@ -1,0 +1,3 @@
+# The images need nothing but the runnable jars
+**
+!*/target/*-exec.jar
