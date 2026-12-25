@@ -1,18 +1,26 @@
 name: Dependabot Auto-Merge
 
-# Runs after the CI workflow finishes. Approves and merges, only when every CI job
-# passed for the PR's current head commit:
-#   - Dependabot PRs (dependabot/* branches, authored by Dependabot)
+# Runs after each of the CI, Security and Agent Review workflows finishes; the last one to finish
+# merges. Approves and merges, only when all three passed for the PR's current head commit:
+#   - Dependabot PRs (dependabot/* branches, authored by Dependabot). If an agent pushed a fix to
+#     one (agent-ci-fix.yml), only when the agent review has no blocker or major finding;
+#     otherwise it gets needs-human (docs/adr/0009)
 #   - the docs sync PR (chore/sync-dependency-docs), only if it touches doc files alone
 # Never a PR from a fork: anyone can name a branch dependabot/* or chore/sync-dependency-docs, and
 # CLAUDE.md steers every agent.
 # This workflow never checks out or runs PR code, so the write token is safe here.
 on:
   workflow_run:
-    workflows: [ CI ]
+    workflows: [ CI, Security, Agent Review ]
     types: [ completed ]
 
+# Two workflows can finish together: one merge attempt per branch at a time.
+concurrency:
+  group: dependabot-auto-merge-${{ github.event.workflow_run.head_repository.full_name }}-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: false
+
 permissions:
+  actions: read         # results of the other workflows
   pull-requests: write
   contents: write
 
@@ -61,11 +69,24 @@ jobs:
 
           read -r number pr_sha <<< "$pr"
 
-          # Skip if new commits landed after this CI run; their own CI run will re-trigger us.
+          # Skip if new commits landed after this run; their own runs will re-trigger us.
           if [ "$pr_sha" != "$HEAD_SHA" ]; then
-            echo "PR #$number head ($pr_sha) differs from CI head ($HEAD_SHA); skipping."
+            echo "PR #$number head ($pr_sha) differs from the tested head ($HEAD_SHA); skipping."
             exit 0
           fi
+
+          # Every workflow must have passed on this commit. One that is still running, or that is rerun
+          # after a failure, triggers this workflow again when it finishes.
+          runs=$(gh api -X GET "repos/$REPO/actions/runs" -f head_sha="$HEAD_SHA" -f branch="$HEAD_BRANCH" \
+            -f event=pull_request -F per_page=100)
+          for workflow in "CI" "Security" "Agent Review"; do
+            result=$(jq -r --arg name "$workflow" '[.workflow_runs[] | select(.name == $name)]
+              | max_by(.run_number) | if . == null then "not started" else .conclusion // .status end' <<< "$runs")
+            if [ "$result" != "success" ]; then
+              echo "PR #$number: $workflow is '$result', not 'success'; not merging now."
+              exit 0
+            fi
+          done
 
           if [ "$kind" = "docs sync" ]; then
             allowed='^(README\.md|CLAUDE\.md|AGENTS\.md|\.github/dependency-versions\.properties)$'
@@ -77,19 +98,29 @@ jobs:
             fi
           else
             # An agent fix (agent-ci-fix.yml / upgrade-migrator) commits as github-actions[bot].
-            # Code written by an agent is never merged without a human review.
+            # Such a PR is merged only if the reviewers found nothing serious in it (docs/adr/0009).
             agent_commits=$(gh pr view "$number" --repo "$REPO" --json commits \
               --jq '[.commits[].authors[].email | select(test("github-actions\\[bot\\]"))] | length')
             if [ "$agent_commits" -gt 0 ]; then
-              echo "PR #$number has $agent_commits agent-authored commit(s); leaving it for human review."
-              gh pr edit "$number" --repo "$REPO" --add-label needs-human || true
-              exit 0
+              # Agent Review passed on this commit, so the latest review covers this diff. Only our own
+              # comments count. render-review.mjs writes the verdict line; anything but "none" or
+              # "only minor" (no review, another format) means a human must look.
+              review=$(gh api --paginate "repos/$REPO/issues/$number/comments" --jq '.[]
+                | select(.user.login == "github-actions[bot]")
+                | select(.body | startswith("<!-- agent-pr-review -->")) | .body | @base64' | tail -n 1 | base64 -d)
+              if ! grep -qE '^\*\*(No findings\.\*\*|Findings:\*\* [0-9]+ minor)$' <<< "$review"; then
+                echo "PR #$number has an agent's fix and no clean agent review; leaving it for a human."
+                gh pr edit "$number" --repo "$REPO" --add-label needs-human || true
+                exit 0
+              fi
+              echo "PR #$number has an agent's fix; the agent review found nothing serious."
+              gh pr edit "$number" --repo "$REPO" --remove-label needs-human || true
             fi
           fi
 
           gh pr review "$number" --repo "$REPO" --approve \
-            --body "All CI checks passed. Auto-approved $kind update."
+            --body "CI, Security and Agent Review passed. Auto-approved $kind update."
 
-          # --match-head-commit refuses the merge if the PR moved after CI ran.
+          # --match-head-commit refuses the merge if the PR moved after the checks ran.
           GH_TOKEN="$MERGE_TOKEN" gh pr merge "$number" --repo "$REPO" --merge --delete-branch \
             --match-head-commit "$HEAD_SHA"
