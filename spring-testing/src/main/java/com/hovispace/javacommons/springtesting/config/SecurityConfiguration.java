@@ -24,6 +24,10 @@ public class SecurityConfiguration {
     public static final String MONITORING = "MONITORING";
 
     private static final String[] EMPLOYEES = {"/api/employees", "/api/employees/*"};
+    // Without Swagger UI (the default) its paths answer 404.
+    private static final String[] API_DESCRIPTION = {
+        "/v3/api-docs", "/v3/api-docs.yaml", "/v3/api-docs/swagger-config", "/swagger-ui.html", "/swagger-ui/**"
+    };
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http, JsonMapper jsonMapper) {
@@ -36,6 +40,9 @@ public class SecurityConfiguration {
                         .permitAll()
                         .requestMatchers(EndpointRequest.toAnyEndpoint())
                         .hasRole(MONITORING)
+                        // Public on purpose: it holds no secret, and a client needs it to learn how to get in.
+                        .requestMatchers(HttpMethod.GET, API_DESCRIPTION)
+                        .permitAll()
                         .requestMatchers(HttpMethod.GET, EMPLOYEES)
                         .hasRole(EMPLOYEE_READER)
                         .requestMatchers(HttpMethod.HEAD, EMPLOYEES)
