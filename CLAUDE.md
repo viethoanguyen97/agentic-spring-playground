@@ -80,7 +80,7 @@ Never point a test at a fixed `localhost` service; register container addresses 
 - `skills/` — `verify` (definition of done), `integrate-tech`, `new-module`, `adr`, `work-issue` (the agent workflow
   on this machine, issue to PR). Use them when the task matches.
 
-### Agent workflow (GitHub issues are the source of truth; see `docs/adr/0001` to `0004`)
+### Agent workflow (GitHub issues are the source of truth; see `docs/adr/0001` to `0004`, `0009`)
 
 `docs/agent-workflow/README.md` is the human guide, with diagrams. A PR that changes an agent workflow updates it too.
 The local version (`/work-issue`, `docs/agent-workflow/local.md`) repeats the prompts, models and tool rules of
@@ -97,7 +97,7 @@ Issue state is its `agent:*` label: `agent:triage` → `agent:plan` → `agent:p
 - Agents work only on issues the owner wrote, and read only comments by the owner and our own bots.
 - An agent job has a read-only token and hands over a patch; a separate publish job, with scripts from `master`,
   checks and pushes it. Never give an agent job a write permission, `id-token` or another secret (`docs/adr/0004`).
-- Agents never merge, and never change `.github/` or `.claude/` in CI (the push script refuses it).
+- Agents never merge (a script merges Dependabot PRs, agent-fixed ones only after a clean review: `docs/adr/0009`), and never change `.github/` or `.claude/` in CI (the push script refuses it).
 
 When you work on an issue locally, read its latest `<!-- agent-plan -->` comment and the ADR on
 branch `agent/issue-<n>`, build on that branch, and follow the plan's Verification section.
@@ -150,7 +150,7 @@ All managed by the Spring Boot BOM.
 - `claude.yml` — `@claude` mentions by the repo owner (write access, JDK 25 + Maven).
 - `agent-intake.yml`, `agent-implement.yml`, `agent-ci-fix.yml`, `agent-review.yml`, `agent-issue-closed.yml` — see Agent workflow above. `sync-labels.yml` — syncs `.github/labels.txt`.
 - `sync-dependency-docs.yml` — keeps README badges and the versions in this file in step with the build.
-- `dependabot-auto-merge.yml`, `update-pr-branches.yml` — merge green bot PRs; merge `master` into open PRs.
+- `dependabot-auto-merge.yml`, `update-pr-branches.yml` — merge bot PRs once CI, Security and Agent Review pass; merge `master` into open PRs.
 
 Secrets: `SONAR_TOKEN` (SonarCloud organization `viethoanguyen97`, project `viethoanguyen97_agentic-spring-playground`), `CODECOV_TOKEN` (Codecov upload), `CLAUDE_CODE_OAUTH_TOKEN`, `PR_UPDATE_TOKEN` (optional).
 

@@ -91,7 +91,8 @@ flowchart LR
     render -- "a reviewer gave no result" --> fail([claude-review fails])
 ```
 
-Findings are advice and never block a merge, and the reviewers never approve a PR. Check a finding
+Findings are advice and never block your merge (they do stop the automatic merge of a Dependabot PR that
+an agent fixed), and the reviewers never approve a PR. Check a finding
 before you act on it: reviewers can be wrong. A `blocker` finding still deserves an answer before you
 merge. `claude-review` is red only when a reviewer did not finish, so a missing review cannot look
 like a clean one.
@@ -116,11 +117,15 @@ flowchart TD
     pushfix --> ci[CI runs again]
     rerun --> ci
     ci -- still red --> red
-    ci -- green --> done([Ready for the owner])
+    ci -- "green, agent/*" --> done([Ready for the owner])
+    ci -- "green, dependabot/*" --> clean{Serious review finding?}
+    clean -- no --> merged([Merged automatically])
+    clean -- yes --> human
 ```
 
-A green Dependabot PR is merged automatically, unless an agent changed it: then it gets
-`needs-human` and waits for you. Dependabot proposes a new version only after 7 days, because hijacked
+A Dependabot PR is merged automatically once CI, Security and Agent Review pass. If an agent fixed it,
+the agent review must also have no `blocker` or `major` finding; otherwise the PR gets `needs-human` and
+waits for you ([ADR 0009](../adr/0009-merge-agent-fixed-dependabot-prs-after-a-clean-review.md)). Dependabot proposes a new version only after 7 days, because hijacked
 releases are usually found within days; security updates come at once.
 
 ## What agents cannot do
@@ -160,7 +165,7 @@ their text, and do not link to their issue from yours: the architect can open li
 |---|---|---|
 | Nothing happens after `/approve` | The comment was edited, not new, or the issue is not `agent:planned` | Post a new comment with `/approve` as its first line |
 | `needs-human` on an issue | The agent has a question or is blocked; its last comment says why | Answer in a comment during triage or planning. After a blocked implementation, fix the cause, then replace `needs-human` with `agent:ready` |
-| `needs-human` on a PR | 3 CI-fix attempts used, the agent is blocked, or an agent changed a Dependabot PR | Read the last CI-fix comment, then fix or merge it yourself |
+| `needs-human` on a PR | 3 CI-fix attempts used, the agent is blocked, or the review of an agent-fixed Dependabot PR has a `blocker` or `major` finding | Read the last CI-fix and review comments, then fix or merge it yourself |
 | `claude-review` is red | A reviewer did not finish (rate limit, expired token) | Rerun the failed jobs |
 | `429 Too Many Requests` in a CI log | Maven Central rate limit, not your code | Rerun the failed jobs |
 | Agent PRs get no CI run, or `/approve` starts nothing | `PR_UPDATE_TOKEN` is missing or expired | Replace the secret for both Actions and Dependabot |
