@@ -13,3 +13,4 @@ How and why the repository is built the way it is. For how the agent workflow wo
 | [0006](0006-observability-with-actuator-micrometer-and-opentelemetry.md) | Add observability with Actuator, Micrometer and OpenTelemetry | Accepted |
 | [0007](0007-jwt-resource-server-for-the-employee-api.md) | Protect the Employee API as a JWT resource server | Accepted |
 | [0008](0008-openapi-document-generated-from-code-and-committed.md) | Generate the OpenAPI document from the code and commit it | Accepted |
+| [0009](0009-merge-agent-fixed-dependabot-prs-after-a-clean-review.md) | Merge agent-fixed Dependabot PRs after a clean agent review | Accepted |
