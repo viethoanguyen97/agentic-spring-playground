@@ -4,8 +4,8 @@
 [![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=viethoanguyen97_agentic-spring-playground&metric=alert_status)](https://sonarcloud.io/dashboard?id=viethoanguyen97_agentic-spring-playground)
 <!-- versions:start -->
 [![Java](https://img.shields.io/badge/Java-25-orange?logo=openjdk)](pom.xml)
-[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.2.0-6DB33F?logo=springboot)](pom.xml)
-[![Spring Framework](https://img.shields.io/badge/Spring%20Framework-7.1.0-6DB33F?logo=spring)](pom.xml)
+[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.2.1-6DB33F?logo=springboot)](pom.xml)
+[![Spring Framework](https://img.shields.io/badge/Spring%20Framework-7.1.1-6DB33F?logo=spring)](pom.xml)
 <!-- versions:end -->
 
 A playground that simulates an enterprise Java application: a multi-module Maven build with Spring,
