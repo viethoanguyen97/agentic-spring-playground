@@ -22,6 +22,7 @@
         <barcode4j.version>2.1</barcode4j.version>
         <apache.commonscodec.version>1.23.0</apache.commonscodec.version>
         <apache.collections4.version>4.6.0</apache.collections4.version>
+        <springdoc.version>3.3.1</springdoc.version>
         <!-- Build tooling not managed by Spring Boot BOM -->
         <archunit.version>1.5.1</archunit.version>
         <spotless.version>3.12.0</spotless.version>
@@ -98,6 +99,12 @@
                 <groupId>org.apache.commons</groupId>
                 <artifactId>commons-collections4</artifactId>
                 <version>${apache.collections4.version}</version>
+            </dependency>
+            <!-- Not in the Spring Boot BOM. Each springdoc release is built for one Boot version: upgrade both together. -->
+            <dependency>
+                <groupId>org.springdoc</groupId>
+                <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+                <version>${springdoc.version}</version>
             </dependency>
 
             <!-- Architecture rules as tests (architecture-tests module) -->

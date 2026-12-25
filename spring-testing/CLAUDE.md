@@ -57,6 +57,7 @@ OAuth2 resource server: accepts JWTs, has no login and no users. Rules are in `S
 | `/actuator/health/**` | nothing (probes) |
 | `/.well-known/oauth-protected-resource` | nothing (RFC 9728 metadata, published by Spring Security itself) |
 | other exposed actuator endpoints | role `MONITORING` |
+| `GET` on the OpenAPI document and Swagger UI | nothing (ADR 0008; Swagger UI answers 404 unless switched on) |
 | `GET`, `HEAD` on employees | role `EMPLOYEE_READER` |
 | `POST`, `PUT`, `DELETE` on employees | role `EMPLOYEE_WRITER` (does not include reading) |
 | anything else | refused, also with a valid token: **a new endpoint needs its own line** |
@@ -75,6 +76,22 @@ OAuth2 resource server: accepts JWTs, has no login and no users. Rules are in `S
 - `src/test/resources/config/application.properties` is read in addition to the main file; the same file without `config/`
   would replace it.
 - The `ERROR` dispatch is permitted on purpose: otherwise a 500 would turn into a 401.
+
+## API description (ADR 0008)
+
+springdoc generates the OpenAPI document from the controllers and serves it at `/v3/api-docs` (JSON) and
+`/v3/api-docs.yaml`. `openapi.yaml` in this module is the committed copy, and `OpenApiDocumentIntegrationTest` fails when
+the two differ.
+
+- **You changed the API on purpose:** run that test, then `cp target/openapi.yaml openapi.yaml` in this module and check the
+  diff. A removed or renamed path, field or status code, or a new required request field, breaks clients.
+- **New operation:** 400, 401 and 403 are added to every operation by `OpenApiConfiguration`. Declare the success status and other
+  errors with `@ApiResponse` on the method. As soon as one is declared, springdoc drops the generated success response, so
+  declare that one too, with `useReturnTypeSchema = true`.
+- `Pageable` needs `@ParameterObject`, or it is documented as one object parameter instead of `page`, `size` and `sort`.
+- The error schema `Problem` is written by hand; `OpenApiErrorSchemaIntegrationTest` compares it with real errors.
+- **Swagger UI** is off; `SWAGGER_UI_ENABLED=true` serves it at `/swagger-ui.html`.
+- Each springdoc release is built for one Spring Boot version: upgrade them together.
 
 ## Observability (ADR 0006)
 
