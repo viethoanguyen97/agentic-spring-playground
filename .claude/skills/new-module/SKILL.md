@@ -8,7 +8,7 @@ description: Checklist to add a Maven module to this multi-module repository so 
 `<name>` is the folder and artifactId (kebab-case, e.g. `spring-cache`); `<pkg>` is the package
 suffix with no dashes (e.g. `springcache`).
 
-1. **POM** `<name>/pom.xml`: parent `com.hovispace:java-commons:1.0`, `<artifactId><name></artifactId>`.
+1. **POM** `<name>/pom.xml`: parent `com.hovispace:java-commons:${revision}`, `<artifactId><name></artifactId>`.
    Dependencies without versions when the Spring Boot BOM manages them. For a version the BOM does
    not manage, add a property and a `dependencyManagement` entry in the root `pom.xml`.
    Testcontainers artifacts are `org.testcontainers:testcontainers-<tech>` (2.x naming).

@@ -7,10 +7,14 @@
     <groupId>com.hovispace</groupId>
     <artifactId>java-commons</artifactId>
     <packaging>pom</packaging>
-    <version>1.0</version>
+    <version>${revision}</version>
 
     <properties>
-        <project.version>1.0</project.version>
+        <!--
+            The only place with the version. Always a development build here: a release gets its number from the Release
+            workflow (-Drevision=1.2.3), never from a commit. See docs/adr/0010.
+        -->
+        <revision>0.0.0-SNAPSHOT</revision>
         <!-- Spring Boot version - all Spring/Hibernate/Jackson/JUnit/etc. versions are managed by BOM -->
         <spring.boot.version>4.2.1</spring.boot.version>
         <!-- Java release version - override with -Djava.compiler.release=21 for local builds on JDK 21 -->
@@ -28,6 +32,9 @@
         <spotless.version>3.12.0</spotless.version>
         <palantir-java-format.version>2.103.0</palantir-java-format.version>
         <maven-enforcer-plugin.version>3.7.0</maven-enforcer-plugin.version>
+        <flatten-maven-plugin.version>1.10.1</flatten-maven-plugin.version>
+        <git-commit-id-maven-plugin.version>10.1.1</git-commit-id-maven-plugin.version>
+        <maven-jar-plugin.version>3.5.1</maven-jar-plugin.version>
         <!-- Oldest Maven the build supports; enforced at validate -->
         <maven.minimum.version>3.9.0</maven.minimum.version>
     </properties>
@@ -266,6 +273,67 @@
                         </configuration>
                     </execution>
                 </executions>
+            </plugin>
+            <!--
+                Installed POMs get the real version instead of ${revision}. Without this, a module built on its own
+                ("mvn test -pl x") cannot read the installed POMs of the others.
+            -->
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>flatten-maven-plugin</artifactId>
+                <version>${flatten-maven-plugin.version}</version>
+                <configuration>
+                    <flattenMode>resolveCiFriendliesOnly</flattenMode>
+                    <outputDirectory>${project.build.directory}</outputDirectory>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>flatten</id>
+                        <phase>process-resources</phase>
+                        <goals>
+                            <goal>flatten</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <!--
+                Which commit a jar was built from: git.properties in every jar. Actuator shows it at /actuator/info.
+                git.dirty=true means that the build had uncommitted changes.
+            -->
+            <plugin>
+                <groupId>io.github.git-commit-id</groupId>
+                <artifactId>git-commit-id-maven-plugin</artifactId>
+                <version>${git-commit-id-maven-plugin.version}</version>
+                <configuration>
+                    <generateGitPropertiesFile>true</generateGitPropertiesFile>
+                    <generateGitPropertiesFilename>${project.build.outputDirectory}/git.properties</generateGitPropertiesFilename>
+                    <includeOnlyProperties>
+                        <includeOnlyProperty>^git\.(commit\.id(\.full|\.abbrev)?|commit\.time|dirty|build\.version)$</includeOnlyProperty>
+                    </includeOnlyProperties>
+                    <!-- A source archive has no .git; it still builds, without git.properties -->
+                    <failOnNoGitDirectory>false</failOnNoGitDirectory>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>git-properties</id>
+                        <goals>
+                            <goal>revision</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <!-- Version in the manifest: Spring Boot prints it in its first log line -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <version>${maven-jar-plugin.version}</version>
+                <configuration>
+                    <archive>
+                        <manifest>
+                            <addDefaultImplementationEntries>true</addDefaultImplementationEntries>
+                        </manifest>
+                    </archive>
+                </configuration>
             </plugin>
             <!--
                 Formatting. Not bound to a phase: run "mvn spotless:apply" (the agent Stop hook does)
