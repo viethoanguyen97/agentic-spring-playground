@@ -34,7 +34,7 @@ Controllers take and return DTO records from the `dto` package, never the `Emplo
 user id. It is the only test here that needs Docker. It needs the runnable jar, so this module's `pom.xml` builds both jars
 in `process-classes`, before the tests; do not move them back to `package`.
 
-Runs with `JWT_ISSUER_URI=<issuer> java -jar target/spring-testing-1.0-exec.jar`. It depends on `spring-boot-starter-webmvc` and
+Runs with `JWT_ISSUER_URI=<issuer> java -jar target/spring-testing-*-exec.jar`. It depends on `spring-boot-starter-webmvc` and
 `spring-boot-starter-data-jpa` (H2 at runtime): the test-scoped `*-test` slice artifacts hid the missing runtime
 auto-configuration, so the tests passed while the jar could not start.
 
@@ -97,6 +97,7 @@ the two differ.
 
 - **Actuator:** only `health` is exposed over HTTP (Boot default; `management.endpoints.web.exposure.include` is not set).
   Add e.g. `health,prometheus` to scrape metrics. Everything except `health` needs the role `MONITORING`.
+- **Build:** `/actuator/info`, when exposed, shows the commit from `git.properties` (ADR 0010, `BuildInfoIntegrationTest`).
 - **Probes:** `/actuator/health/liveness` (no database) and `/actuator/health/readiness` (`readinessState,db`).
   `management.endpoint.health.probes.enabled=true` is required: outside Kubernetes Boot does not create the groups.
 - **Business metric:** counter `employees.registered` in `EmployeeServiceImpl` (Prometheus `employees_registered_total`;

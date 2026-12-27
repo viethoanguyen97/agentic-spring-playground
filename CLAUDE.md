@@ -47,7 +47,7 @@ mvn spotless:check                                # what CI runs
 ```
 
 The five application modules (`spring-testing`, `spring-graphql`, `spring-kafka`, `spring-batch`, `spring-data`) also build a
-runnable `<module>/target/<module>-1.0-exec.jar` (`java -jar ...`). The plain jar stays the main artifact because
+runnable `<module>/target/<module>-<version>-exec.jar` (`java -jar ...`). The plain jar stays the main artifact because
 `architecture-tests` depends on it. Test libraries (JUnit, Mockito, AssertJ, Hamcrest, Awaitility, `spring-test`,
 `spring-boot-*-test`, Testcontainers) must have `test` scope: the `enforce-test-scope` rule of `maven-enforcer-plugin`
 fails the build at `validate` otherwise, transitive dependencies included. If a production dependency drags one in,
@@ -56,6 +56,12 @@ add an `<exclusion>` to it.
 Container images: the root `Dockerfile` (build argument `MODULE`) packs the `-exec.jar` of an application module, and
 `mvn clean package -DskipTests && docker compose up --build` starts everything (README, "Run it"). Compose is for running by hand,
 never for tests. `ContainerImageIntegrationTest` in `spring-testing` builds and starts an image.
+
+**Version (`docs/adr/0010`):** the POM always says `0.0.0-SNAPSHOT` (property `revision`, the only place). Do not raise it: a release
+gets its number from the `release.yml` workflow and its Git tag. `git.properties` in every jar names the commit it was built from.
+
+**Commit messages and PR titles** follow Conventional Commits: `feat(spring-kafka): ...`, `fix: ...`, `!` before the colon for a
+breaking change. Release notes are generated from PR titles.
 
 **Definition of done** for a code change: it compiles, `spotless:check` passes, unit tests and
 architecture rules pass, and the integration tests of touched modules pass (CI runs them if Docker
@@ -147,6 +153,8 @@ All managed by the Spring Boot BOM.
   less than 80% of its changed lines) → **Code Quality** (SonarCloud, Codecov; skipped without secrets, as on fork and
   Dependabot PRs). Code Quality holds tokens, so it must never run code from the PR, Maven included.
 - `security.yml` — on push/PR to `master` and weekly: CodeQL (Java, workflows), dependency review (PRs; fails on high severity), CycloneDX SBOM artifact.
+- `release.yml` — started by the owner with a version number: checks that `master` is green, builds the runnable jars, tags the commit
+  and creates a GitHub release. Its build job can only read; the job that can write runs no Maven. `dry_run` stops before the tag.
 - `claude.yml` — `@claude` mentions by the repo owner (write access, JDK 25 + Maven).
 - `agent-intake.yml`, `agent-implement.yml`, `agent-ci-fix.yml`, `agent-review.yml`, `agent-issue-closed.yml` — see Agent workflow above. `sync-labels.yml` — syncs `.github/labels.txt`.
 - `sync-dependency-docs.yml` — keeps README badges and the versions in this file in step with the build.
@@ -156,7 +164,7 @@ Secrets: `SONAR_TOKEN` (SonarCloud organization `viethoanguyen97`, project `viet
 
 ## Adding a module
 
-1. Standard Maven layout; `pom.xml` with parent `com.hovispace:java-commons:1.0`.
+1. Standard Maven layout; `pom.xml` with parent `com.hovispace:java-commons:${revision}`.
 2. Register it in the root `pom.xml` `<modules>` (before `architecture-tests`).
 3. If it has production code, add it as a dependency of `architecture-tests/pom.xml`.
 4. An application module (with a `@SpringBootApplication`) declares `spring-boot-maven-plugin` in its `<build><plugins>`

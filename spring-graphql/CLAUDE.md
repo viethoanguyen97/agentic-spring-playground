@@ -17,7 +17,7 @@ GraphiQL runs at `http://localhost:9001/graphiql` when the app runs locally (`sp
 `HttpGraphQlTester`) that runs every query and mutation. The blog data (`PostDao`) is in memory and shared by the
 context, so blog assertions must not depend on test order.
 
-Runs with `java -jar target/spring-graphql-1.0-exec.jar`.
+Runs with `java -jar target/spring-graphql-*-exec.jar`.
 
 ## Input validation and errors
 

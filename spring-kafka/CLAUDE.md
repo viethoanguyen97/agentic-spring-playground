@@ -13,7 +13,7 @@ The module depends on `spring-boot-starter-kafka`. Boot's `KafkaAutoConfiguratio
 configuration classes define (`KafkaTemplate`, `ProducerFactory`, `KafkaAdmin`, `kafkaListenerContainerFactory`).
 The consumer factories here are not beans, so Boot also creates a `ConsumerFactory` from `spring.kafka.*`. Nothing uses
 it: do not inject it, because it ignores `kafka.bootstrapAddress`. There is no web server (no web dependency).
-Runs with `java -jar target/spring-kafka-1.0-exec.jar`; it needs a broker at `kafka.bootstrapAddress`.
+Runs with `java -jar target/spring-kafka-*-exec.jar`; it needs a broker at `kafka.bootstrapAddress`.
 
 ## Failing messages
 

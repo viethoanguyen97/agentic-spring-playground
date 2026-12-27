@@ -2,8 +2,8 @@
 
 ## Supported versions
 
-This is a playground at version `1.0` with no releases and no release branches. Only the current state of
-`master` is supported.
+This is a playground without release branches. Only the current state of `master` is supported: a fix goes there and into
+the next release, never into an old one.
 
 | Version  | Supported |
 |----------|-----------|

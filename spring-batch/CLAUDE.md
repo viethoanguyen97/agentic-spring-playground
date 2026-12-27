@@ -9,7 +9,7 @@ H2 in-memory holds both the batch metadata and the application data.
 - **Writer:** `RepositoryItemWriter<EmployeeSalary>` persists through `EmployeeSalaryRepository`.
 - **Configuration:** `BatchConfiguration` defines the Job, Step, reader, processor and writer beans.
 
-`java -jar target/spring-batch-1.0-exec.jar` starts the app, runs `employeeSalaryJob` once and exits. The empty
+`java -jar target/spring-batch-*-exec.jar` starts the app, runs `employeeSalaryJob` once and exits. The empty
 `spring.batch.job.name` in `application.properties` does not turn auto-launch off: Boot still runs the only job.
 H2 has `runtime` scope.
 
