@@ -22,7 +22,7 @@
         <!-- Utilities not managed by Spring Boot BOM -->
         <guava.version>33.8.0-jre</guava.version>
         <kryo.version>5.7.1</kryo.version>
-        <zxing.version>3.5.4</zxing.version>
+        <zxing.version>3.6.0</zxing.version>
         <barcode4j.version>2.1</barcode4j.version>
         <apache.commonscodec.version>1.23.0</apache.commonscodec.version>
         <apache.collections4.version>4.6.0</apache.collections4.version>
