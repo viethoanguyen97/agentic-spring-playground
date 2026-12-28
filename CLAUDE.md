@@ -18,7 +18,7 @@ with module-specific notes and pitfalls; read it before changing that module.
 
 | Module | Base package | Key tech | Needs Docker for ITs |
 |--------|-------------|----------|----------------------|
-| `common-libraries` | `com.hovispace.javacommons.utilities` | Guava 33.8.0-jre, Kryo 5.7.1, Barcode4j 2.1, ZXing 3.5.4 | no |
+| `common-libraries` | `com.hovispace.javacommons.utilities` | Guava 33.8.0-jre, Kryo 5.7.1, Barcode4j 2.1, ZXing 3.6.0 | no |
 | `elasticsearch` | `com.hovispace.javacommons.elasticsearch` | Elasticsearch 9.x Java API Client (`elasticsearch-java` + `elasticsearch-rest5-client`) | yes |
 | `java-security` | `com.hovispace.javacommons.javasecurity` (tests only) | Guava, Commons Codec 1.23.0 | no |
 | `spring-batch` | `com.hovispace.javacommons.springbatch` | `spring-boot-starter-batch-jdbc`, Spring Batch 6.x, JPA, H2 | no |
